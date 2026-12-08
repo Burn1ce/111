@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第一天 个人提示词手册</title>
+<style>
+  :root{
+    --ink:#1c2430; --muted:#5b6675; --line:#e2e7ee; --paper:#ffffff;
+    --navy:#17375e; --blue:#2f6fb5; --soft:#f2f6fb; --red:#c0392b;
+    --green:#1f7a53; --amber:#b9761b;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#eef1f5;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;color:var(--ink);}
+  .page{width:794px;max-width:100%;margin:24px auto;background:var(--paper);padding:44px 52px 36px;box-shadow:0 6px 28px rgba(23,55,94,.10);border-radius:4px;}
+  .head{border-bottom:3px solid var(--navy);padding-bottom:14px;margin-bottom:20px;}
+  .kicker{font-size:12px;letter-spacing:.14em;color:var(--blue);font-weight:700;}
+  h1{margin:6px 0 4px;font-size:28px;letter-spacing:.02em;color:var(--navy);}
+  .sub{font-size:13px;color:var(--muted);}
+  .sub b{color:var(--ink);}
+  section{margin:0 0 18px;}
+  h2{font-size:15px;margin:0 0 9px;color:var(--navy);display:flex;align-items:center;gap:9px;}
+  h2 .num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:12px;align-items:center;justify-content:center;flex:none;}
+  h2 .en{font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.06em;}
+  p{margin:6px 0;font-size:13px;line-height:1.7;}
+  .lead{font-size:13px;line-height:1.75;color:#374151;}
+  .prompt{background:var(--soft);border-left:4px solid var(--blue);border-radius:0 6px 6px 0;padding:12px 15px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;color:#26313f;}
+  .prompt .tag{display:block;font-size:11px;color:var(--blue);font-weight:700;margin-bottom:5px;letter-spacing:.05em;}
+  ol,ul{margin:6px 0;padding-left:20px;font-size:13px;line-height:1.7;}
+  li{margin:4px 0;}
+  .issue{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);}
+  .issue:last-child{border-bottom:none;}
+  .issue .ico{width:20px;height:20px;border-radius:50%;background:#fdecea;color:var(--red);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .issue p{margin:0;font-size:12.8px;line-height:1.65;}
+  .issue strong{color:var(--red);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .card{border:1px solid var(--line);border-radius:6px;padding:11px 13px;background:#fcfdff;}
+  .card h3{margin:0 0 6px;font-size:12.5px;color:var(--navy);}
+  .card p{font-size:12.2px;margin:4px 0;line-height:1.65;}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+  th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top;line-height:1.5;}
+  th{background:var(--soft);color:var(--navy);font-weight:700;}
+  td.id{font-family:Consolas,monospace;font-weight:700;color:var(--blue);}
+  .pass{color:var(--green);font-weight:700;}
+  .note{background:#fff8ee;border:1px solid #f0d9b5;border-radius:6px;padding:9px 12px;font-size:12px;color:#7a5518;line-height:1.6;margin-top:10px;}
+  .foot{border-top:1px solid var(--line);margin-top:18px;padding-top:10px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;}
+  @media print{body{background:#fff;}.page{box-shadow:none;margin:0;width:100%;padding:0;}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div class="kicker">K01 纺织标准与术语问答 · D1 交付物</div>
+    <h1>第一天 个人提示词手册</h1>
+    <div class="sub">日期：<b>2026-12-07</b>　·　覆盖任务：<b>问答网页制作</b> 与 <b>测试验收 / 第 3 题检索修复</b>　·　记录原则：只写今天实际发生过的操作与结果</div>
+  </div>
+
+  <section>
+    <h2><span class="num">1</span>我的任务 <span class="en">TASK</span></h2>
+    <p class="lead">在 K01 项目中做一条完整链路：把官方标准里的 5 条术语导入术语库，做出一个能按术语或口语问法查定义、并显示标准号 / 条款号 / 页码 / 官方链接的网页，再亲手提问验证引用是否支持答案。我在本会话里实际承担了两个任务：<b>Y_问答网页制作</b>（建站、导入语料、接大模型）与 <b>测试验收及第 3 题检索修复</b>（复现问题、改写提示词、四题复测）。</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>第一次使用的提示词 <span class="en">FIRST PROMPT</span></h2>
+    <div class="prompt"><span class="tag">第 1 条 · 建站要求（原文）</span>请在 WorkBuddy 中制作一个可预览的网站应用，名称为"K01 纺织术语问答"。
+页面有提问框、提交按钮、答案区和条款依据区。
+我稍后会上传 terms.csv。页面建好后，数据为空时显示"等待导入术语库"。
+
+导入后的检索规则是先匹配问题中的术语或简称，再用命中记录回答。
+每条依据显示标准号、条款号、页码和官方链接，全部从 CSV 读取。
+接入 WorkBuddy 内置大模型，用命中的定义组织答案。
+查不到条款时，显示"当前知识库未找到可核验的条款"。
+请先生成右侧可操作的预览。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>第一次结果出现的问题 <span class="en">WHAT WENT WRONG</span></h2>
+    <div class="issue"><div class="ico">1</div><p><strong>空库只能看状态，验证不了检索。</strong>页面四个区域齐全、空库显示"等待导入术语库"，但没有数据时无法检验命中与回答——必须先把术语库装上。</p></div>
+    <div class="issue"><div class="ico">2</div><p><strong>模型"仅登录用户可用"，预览里跑不出真实答案。</strong>内置大模型初始访问模式要求 WorkBuddy 登录回调，而预览环境完成不了回调，页面只能给登录提示。</p></div>
+    <div class="issue"><div class="ico">3</div><p><strong>导入语料后，第 3 题口语问法零命中。</strong>输入"有一种棉花纤维，按规定条件膨胀以后不卷曲、形状像根小棒子，这种纤维叫什么？"没有任何命中；而输入标准术语"成熟纤维"能命中。属于"标准术语能搜到、口语原句搜不到"——检索只按字面匹配术语/简称，CSV 的 aliases 列又是空的。</p></div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>我怎么改写 <span class="en">HOW I REWROTE IT</span></h2>
+    <div class="two">
+      <div class="card">
+        <h3>改写一 · 导入与试跑指令</h3>
+        <p>第 2 条指令不再只说"导入"，而是同时指定字段映射与试跑方式：<b>"请导入这份正式语料，更新预览。分别用第一条术语和一个库外问题试跑，并显示实际结果。"</b></p>
+        <p>并针对网盘 CSV 的实际表头补了 <code>clause→条款号</code>、<code>page→页码</code>、<code>source_url→官方链接</code> 的映射要求；为跑出真实答案，明确同意把模型改为访客可调用。</p>
+      </div>
+      <div class="card">
+        <h3>改写二 · 第 3 题修复指令（结构化）</h3>
+        <p>把模糊的"修一下第 3 题"改成可验收的五段式：<b>填空</b>（原句 / 预期术语 / 预期条款）→ <b>先复现</b>修改前结果 → <b>分情况修复</b> → <b>规则通用化</b> → <b>四题复测并列表</b>。</p>
+        <p>修复分支写死：清理空格标点后整句匹配，aliases 用 <code>|</code> 分隔；未命中让模型只返回候选 ID、程序校验后读定义；多候选先让用户确认；引用一律取命中记录。</p>
+      </div>
+    </div>
+    <div class="prompt" style="margin-top:11px"><span class="tag">改写后的第 3 题提示词（原句与预期已按 test_cases.csv 填入）</span>请修改现有的 K01 纺织术语问答网页，修复第 3 题的检索问题。
+第 3 题原句：有一种棉花纤维，按规定条件膨胀以后不卷曲、形状像根小棒子，这种纤维叫什么？
+预期命中的标准术语：成熟纤维（T002）
+预期条款：GB/T 3291.1-1997 第 2.6 条
+
+先在当前网页中分别输入标准术语和第 3 题原句，记录实际结果。检查网页是否读取了刚上传的 CSV、目标记录是否加载成功。
+如果标准术语也搜不到，先修复数据加载或基础匹配。
+如果标准术语能搜到、口语原句搜不到，请改进检索：
+1. 清理输入中的多余空格和标点，在整句话里匹配标准术语或别名；aliases 列用 | 分隔多个别名。
+2. 仍未命中时，让模型在 CSV 已有术语中识别用户可能在问哪一项；模型只能返回候选记录 ID，程序校验 ID 后再读取对应定义。
+3. 如果多个术语都合理，先让用户确认；证据不足时提示"当前知识库未找到可核验的条款"。
+4. 标准号、条款号和链接统一从命中的 CSV 记录读取。
+检索规则应适用于其他术语和问法，第 3 题原句只用于复测。
+修改后运行网页预览，分别测试：标准术语、第 3 题原句、一道新的同义问法、一道库外题。列出每题的实际命中 ID、实际引用和通过情况；尚未运行的项目标记为"未运行"。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>改写后的结果 <span class="en">RESULT</span></h2>
+    <p class="lead">修复前实测：标准术语"成熟纤维"命中 T002；第 3 题原句零命中。改写后在同一网页环境逐题点击提交，四题全部通过：</p>
+    <table>
+      <thead><tr><th style="width:31%">测试项</th><th style="width:14%">实际命中 ID</th><th style="width:40%">实际引用</th><th style="width:15%">通过情况</th></tr></thead>
+      <tbody>
+        <tr><td>标准术语「成熟纤维」</td><td class="id">T002</td><td>GB/T 3291.1-1997 · 2.6 · 第1页</td><td class="pass">通过</td></tr>
+        <tr><td>第 3 题原句（口语问法）</td><td class="id">T002</td><td>GB/T 3291.1-1997 · 2.6 · 第1页</td><td class="pass">通过</td></tr>
+        <tr><td>新同义问法「膨胀后不卷曲、形状像小棒子的棉花纤维叫什么？」</td><td class="id">T002</td><td>GB/T 3291.1-1997 · 2.6 · 第1页</td><td class="pass">通过</td></tr>
+        <tr><td>库外题「纤维回潮率在你们库里是怎么定义的？」</td><td>无</td><td>当前知识库未找到可核验的条款</td><td class="pass">通过</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><b>边界说明：</b>多候选让用户确认的分支在四题中未被触发，标记为<b>未运行</b>（代码已实现）。官方链接四题均取自 T002 记录：openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B。修复后网页与 terms.csv 均已上传至项目资产对应文件夹。</div>
+  </section>
+
+  <div class="foot"><span>只记录实际发生过的操作 · K01 纺织标准与术语问答</span><span>D1 / 1</span></div>
+</div>
+</body>
+</html>
