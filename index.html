@@ -164,6 +164,19 @@
   }
   .quick-head h2 { font-size: 14.5px; margin: 0; letter-spacing: .5px; }
   .quick-head span { font-size: 11px; color: #aeb4bb; }
+  .quick-head-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .qr-btn {
+    display: inline-flex; align-items: center; gap: 6px; font: inherit;
+    font-size: 11px; font-weight: 800; letter-spacing: .5px;
+    background: var(--ink); color: var(--cyan); border: 1px solid var(--cyan);
+    padding: 6px 12px; cursor: pointer; clip-path: var(--cut-sm);
+    transition: background .15s, color .15s, opacity .15s;
+  }
+  .qr-btn:hover { background: var(--cyan); color: var(--ink); }
+  .qr-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .qr-btn .qr-ico { display: inline-block; font-size: 15px; line-height: 1; }
+  .qr-btn.loading .qr-ico { animation: qrspin .8s linear infinite; }
+  @keyframes qrspin { to { transform: rotate(360deg); } }
   .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 0 18px; }
   .quick-card {
     position: relative; text-align: left; padding: 13px 14px 14px; cursor: pointer;
@@ -533,7 +546,13 @@
   </section>
 
   <section class="quick">
-    <div class="quick-head"><h2>检索入口</h2><span>QUICK ACCESS · 点击卡片直接进入对应通道</span></div>
+    <div class="quick-head">
+      <h2>快捷检索</h2>
+      <div class="quick-head-right">
+        <span>QUICK ACCESS · 点击卡片直接进入对应通道</span>
+        <button class="qr-btn" id="quickRefresh" type="button" title="调用与百科相同的 API 换一批主题"><i class="qr-ico">⟳</i> 换一批</button>
+      </div>
+    </div>
     <div class="quick-grid">
       <button class="quick-card" type="button" data-mode="wiki" data-q="常见天然纤维与化学纤维如何分类？各有什么特点？"><span class="qc-num">01</span><b>纤维原料</b><small>天然纤维 / 化学纤维 / 鉴别</small><i>↗</i></button>
       <button class="quick-card" type="button" data-mode="wiki" data-q="纱线的捻度是什么？对织物性能有什么影响？"><span class="qc-num">02</span><b>纱线与捻度</b><small>纱线结构 / 捻向 / 强力</small><i>↗</i></button>
@@ -1894,6 +1913,130 @@
       }
     });
   });
+
+  /* ---------- quick card refresh: reuse the same backend config as encyclopedia ---------- */
+  // Only the text/attributes of the six existing cards are updated. The DOM nodes and their
+  // click handlers stay untouched, so the original quick-search routing keeps working.
+  var QR_FALLBACK = [
+    { title: '差别化纤维', sub: '异形截面 / 中空 / 超细', q: '什么是差别化纤维？异形、中空和超细纤维各有什么特点？' },
+    { title: '再生纤维素', sub: '莫代尔 / 莱赛尔 / 粘胶', q: '莫代尔、莱赛尔和粘胶纤维有什么区别？' },
+    { title: '高性能纤维', sub: '芳纶 / 碳纤维 / 高强高模', q: '芳纶和碳纤维有哪些性能特点？主要用在哪些领域？' },
+    { title: '新型纺纱', sub: '转杯纺 / 紧密纺 / 赛络纺', q: '转杯纺、紧密纺和赛络纺的原理与成纱特点是什么？' },
+    { title: '花式纱线', sub: '竹节纱 / 包芯纱 / 圈圈纱', q: '常见花式纱线有哪些？它们的结构特点是什么？' },
+    { title: '纬编与经编', sub: '纬平针 / 罗纹 / 经编组织', q: '纬编和经编有什么区别？常见针织基本组织有哪些？' },
+    { title: '提花组织', sub: '大提花 / 小提花 / 纹织', q: '提花织物的组织原理是什么？大提花和小提花如何区分？' },
+    { title: '非织造布', sub: '熔喷 / 水刺 / 针刺', q: '非织造布的熔喷、水刺和针刺工艺各有什么特点？' },
+    { title: '功能整理', sub: '拒水 / 阻燃 / 抗菌', q: '纺织品拒水、阻燃和抗菌整理分别如何实现？' },
+    { title: '数码印花', sub: '喷墨 / 热转移 / 色牢度', q: '数码印花有哪些工艺类型？和传统印花相比有什么优势？' },
+    { title: '绿色染整', sub: '低温染色 / 生物酶 / 无甲醛', q: '绿色染整有哪些新技术？低温染色和生物酶整理的原理是什么？' },
+    { title: '生态纺织品', sub: 'OEKO-TEX / 甲醛 / 禁用染料', q: '生态纺织品认证主要检测哪些项目？' },
+    { title: '纤维鉴别', sub: '显微镜 / 溶解 / 燃烧法', q: '纺织纤维鉴别的常用方法有哪些？如何区分棉和涤纶？' },
+    { title: '色牢度检测', sub: '日晒 / 摩擦 / 水洗', q: '纺织品色牢度检测包含哪些项目？各自如何评级？' },
+    { title: '静电纺丝', sub: '纳米纤维 / 过滤 / 生物医用', q: '静电纺丝如何制备纳米纤维？在过滤和医用领域有哪些应用？' },
+    { title: '智能纺织品', sub: '导电纤维 / 传感 / 可穿戴', q: '智能纺织品是什么？导电纤维和可穿戴纺织有哪些应用？' },
+    { title: '相变调温', sub: '微胶囊 / 蓄热 / 温控', q: '相变材料微胶囊如何实现纺织品调温？' },
+    { title: '产业用纺织', sub: '土工 / 过滤 / 医卫', q: '产业用纺织品在土工、过滤和医疗卫生领域有哪些应用？' }
+  ];
+  // Kept in sync with the five imported CSV terms so card 06 always resolves in the clause channel.
+  var QR_KB_TERMS = [
+    { title: '纤维成熟度', sub: '条款 2.1 / CSV 术语库', q: '棉纤维成熟度' },
+    { title: '成熟纤维', sub: '条款 2.6 / CSV 术语库', q: '成熟纤维' },
+    { title: '胞壁增厚度', sub: '条款 2.7 / CSV 术语库', q: '胞壁增厚度' },
+    { title: '纤维长度', sub: '条款 2.17 / CSV 术语库', q: '纤维长度' },
+    { title: '纤维细度', sub: '条款 2.28 / CSV 术语库', q: '细度' }
+  ];
+  var qrBusy = false;
+
+  function qrFallbackCards() {
+    var pool = QR_FALLBACK.slice();
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var cards = pool.slice(0, 5).map(function (x) {
+      return { mode: 'wiki', title: x.title, sub: x.sub, q: x.q };
+    });
+    var kb = QR_KB_TERMS[Math.floor(Math.random() * QR_KB_TERMS.length)];
+    cards.push({ mode: 'kb', title: kb.title, sub: kb.sub, q: kb.q });
+    return cards;
+  }
+
+  function qrParse(text) {
+    var s = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var a = s.indexOf('['), b = s.lastIndexOf(']');
+    if (a < 0 || b <= a) throw new Error('未获取到卡片列表');
+    var arr = JSON.parse(s.slice(a, b + 1));
+    if (!Array.isArray(arr) || arr.length < 5) throw new Error('卡片数量不足');
+    return arr;
+  }
+
+  function qrApply(cards) {
+    var nodes = document.querySelectorAll('.quick-card');
+    if (!nodes || nodes.length < 6) return;
+    for (var i = 0; i < 6; i++) {
+      var c = cards[i]; if (!c) continue;
+      var card = nodes[i];
+      card.setAttribute('data-mode', c.mode === 'kb' ? 'kb' : 'wiki');
+      card.setAttribute('data-q', String(c.q || ''));
+      var num = card.querySelector('.qc-num');
+      if (num) num.textContent = String(i + 1).length < 2 ? '0' + (i + 1) : String(i + 1);
+      var b = card.querySelector('b'); if (b) b.textContent = String(c.title || '');
+      var small = card.querySelector('small'); if (small) small.textContent = String(c.sub || '');
+    }
+  }
+
+  async function qrGenerate(cfg) {
+    var sys = '你是纺织领域内容策划助手。请给出 6 个适合知识库首页快捷检索的纺织主题卡片，方向要分散，覆盖纤维、纱线、织物组织、染整工艺、检测标准、前沿技术等，包含名词、工艺与前沿内容，每次尽量给出与默认卡片不同的主题。严格只返回一个 JSON 数组，不要任何解释文字，不要 markdown 代码块。数组恰好 6 个对象，每个对象字段为 {"title":"4-8字中文标题","sub":"3个关键词用 / 分隔","q":"一句可直接检索的中文问题"}。';
+    var messages = [
+      { role: 'system', content: sys },
+      { role: 'user', content: '请给出 6 个纺织主题快捷检索卡片，方向与默认卡片不同，包含前沿技术。' }
+    ];
+    var full = '';
+    var signal = new AbortController().signal;
+    if (cfg.backend === 'builtin') {
+      full = await requestBuiltin(messages, signal, function (f) { full = f; }, 0.9);
+    } else {
+      full = await requestChat({
+        model: cfg.model, messages: messages, stream: false, temperature: 0.9
+      }, signal);
+    }
+    return qrParse(full);
+  }
+
+  async function qrRefresh() {
+    if (qrBusy) return;
+    var btn = document.getElementById('quickRefresh');
+    qrBusy = true;
+    if (btn) { btn.disabled = true; btn.classList.add('loading'); }
+    var cfg = loadCfg();
+    try {
+      if (!backendReady(cfg)) throw new Error('未配置百科 API');
+      var gen = await qrGenerate(cfg);
+      var cards = [];
+      for (var i = 0; i < 5; i++) {
+        var g = gen[i] || {}, fb = QR_FALLBACK[i];
+        cards.push({
+          mode: 'wiki',
+          title: String(g.title || fb.title).slice(0, 12),
+          sub: String(g.sub || fb.sub).slice(0, 40),
+          q: String(g.q || fb.q).slice(0, 160)
+        });
+      }
+      var kb = QR_KB_TERMS[Math.floor(Math.random() * QR_KB_TERMS.length)];
+      cards.push({ mode: 'kb', title: kb.title, sub: kb.sub, q: kb.q });
+      qrApply(cards);
+      toast('已换一批 · 由' + backendName(cfg) + '生成');
+    } catch (err) {
+      qrApply(qrFallbackCards());
+      toast('API 暂不可用，已用本地词库换一批' + (err && err.message ? '（' + err.message + '）' : ''));
+    } finally {
+      qrBusy = false;
+      if (btn) { btn.disabled = false; btn.classList.remove('loading'); }
+    }
+  }
+
+  var qrBtn = document.getElementById('quickRefresh');
+  if (qrBtn) qrBtn.addEventListener('click', qrRefresh);
 
   /* ---------- sync library stat from the original QA module (read-only) ---------- */
   function syncLibraryStat() {
