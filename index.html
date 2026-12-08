@@ -353,6 +353,80 @@
     letter-spacing: .5px; text-shadow: 0 1px 2px rgba(0,0,0,.5);
   }
   .banner.show { display: block; }
+
+  /* ---------- search history ---------- */
+  .hs-head-actions { display: flex; align-items: center; gap: 8px; }
+  .hist-open {
+    font-size: 11px; font-weight: 800; letter-spacing: .5px; cursor: pointer;
+    padding: 5px 10px; color: #f2f2ea; background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.32); clip-path: var(--cut-sm);
+    transition: background .15s, color .15s;
+  }
+  .hist-open:hover { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .hist-badge {
+    display: inline-block; min-width: 17px; padding: 0 4px; margin-left: 4px;
+    font-size: 10px; line-height: 16px; text-align: center; color: var(--ink);
+    background: var(--yellow); border-radius: 8px;
+  }
+  .hist-open:hover .hist-badge { background: var(--ink); color: var(--yellow); }
+  .view-hist {
+    flex: 0 0 auto; min-width: 0; align-self: center; margin: 0 8px 6px 0;
+    padding: 8px 14px; background: rgba(255,255,255,.06);
+  }
+  .view-hist:hover { background: var(--yellow); }
+  .hist-mask {
+    position: fixed; inset: 0; z-index: 45; display: none;
+    background: rgba(24,26,30,.66); align-items: center; justify-content: center; padding: 22px;
+  }
+  .hist-mask.show { display: flex; }
+  .hist-panel {
+    width: min(100%, 620px); max-height: min(80vh, 680px); display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--ink-2); border-top: 5px solid var(--yellow);
+    box-shadow: 0 24px 64px rgba(0,0,0,.42); clip-path: var(--cut);
+  }
+  .hist-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; background: var(--ink); color: #f3f3ec;
+    border-bottom: 3px solid var(--yellow); flex-wrap: wrap;
+  }
+  .hist-title b { display: block; font-size: 15px; letter-spacing: 1px; }
+  .hist-title span { display: block; font-size: 10px; color: #9fa7af; letter-spacing: 1.5px; margin-top: 2px; }
+  .hist-head-actions { display: flex; align-items: center; gap: 8px; }
+  .hist-head-actions button {
+    font-size: 11.5px; padding: 6px 12px; color: #dfe3e8; cursor: pointer;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3);
+  }
+  .hist-head-actions button:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .hist-head-actions button.armed { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .hist-head-actions .hist-close { font-size: 17px; line-height: 1; padding: 3px 10px; }
+  .hist-list { overflow-y: auto; padding: 10px 14px; flex: 1; min-height: 120px; }
+  .hist-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 11px; margin-bottom: 8px;
+    background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue);
+    clip-path: var(--cut-sm);
+  }
+  .hist-item[data-mode="wiki"] { border-left-color: var(--red); }
+  .hist-main { flex: 1; min-width: 0; cursor: pointer; }
+  .hist-main:hover .hist-q { color: var(--blue-deep); }
+  .hist-item[data-mode="wiki"] .hist-main:hover .hist-q { color: var(--red); }
+  .hist-q { font-size: 13px; line-height: 1.5; word-break: break-word; color: var(--ink); }
+  .hist-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 10.5px; color: var(--muted); }
+  .hist-mode { font-weight: 800; letter-spacing: .5px; color: var(--blue-deep); }
+  .hist-item[data-mode="wiki"] .hist-mode { color: var(--red); }
+  .hist-del {
+    flex: none; font-size: 11px; padding: 4px 9px; cursor: pointer; color: var(--muted);
+    background: transparent; border: 1px solid var(--line);
+  }
+  .hist-del:hover { color: #fff; background: var(--red); border-color: var(--red); }
+  .hist-empty { padding: 36px 16px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.8; }
+  .hist-empty b { display: block; font-size: 26px; color: var(--line); margin-bottom: 8px; letter-spacing: 4px; }
+  .hist-foot { padding: 9px 18px 12px; border-top: 1px dashed var(--line); font-size: 10.5px; color: var(--muted); }
+  @media (max-width: 600px) {
+    .hist-panel { max-height: 88vh; }
+    .hs-head-actions { gap: 5px; }
+    .view-hist { margin-right: 0; }
+  }
+
   .toast {
     position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px);
     background: var(--ink); color: #fff; padding: 11px 18px 11px 22px; border-left: 5px solid var(--yellow);
@@ -428,7 +502,13 @@
       </div>
     </div>
     <div class="hero-search">
-      <div class="hs-head"><span>全局检索</span><span class="tag">GLOBAL SEARCH</span></div>
+      <div class="hs-head">
+        <span>全局检索</span>
+        <div class="hs-head-actions">
+          <span class="tag">GLOBAL SEARCH</span>
+          <button class="hist-open" type="button" data-hist-open>历史记录 <b class="hist-badge" data-hist-count>0</b></button>
+        </div>
+      </div>
       <div class="search-bar">
         <select id="heroMode" aria-label="检索范围">
           <option value="wiki">纺织百科 · DeepSeek</option>
@@ -467,6 +547,7 @@
   <div class="viewbar">
     <button class="viewtab active" type="button" data-view="kb">条款问答 · CSV 术语库</button>
     <button class="viewtab" type="button" data-view="wiki">纺织百科 · DeepSeek</button>
+    <button class="hist-open view-hist" type="button" data-hist-open>历史记录</button>
   </div>
 
   <div class="view active" id="viewKb">
@@ -567,6 +648,20 @@
   </div>
 
   <footer>条款数据的标准号、条款号、页码与官方链接均来自导入的 CSV，不做本地编造 · 百科回答来自外部模型，与条款依据分离 · K01 / TEXTILE TERMS</footer>
+</div>
+
+<div class="hist-mask" id="historyMask" aria-hidden="true">
+  <div class="hist-panel" role="dialog" aria-label="搜索历史">
+    <div class="hist-head">
+      <div class="hist-title"><b>搜索历史</b><span>SEARCH HISTORY · 仅保存在本机浏览器</span></div>
+      <div class="hist-head-actions">
+        <button id="historyClearBtn" type="button">清空全部</button>
+        <button id="historyCloseBtn" class="hist-close" type="button" aria-label="关闭">×</button>
+      </div>
+    </div>
+    <div class="hist-list" id="historyList"></div>
+    <div class="hist-foot"><span id="historyFootNote">点击任意记录可重新检索 · 删除只影响本机记录</span></div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1121,6 +1216,7 @@
     var now = Date.now();
     if (now - state.lastAskAt < 900) { toast('请稍候再提交。'); return; }
     state.lastAskAt = now;
+    if (window.K01History) window.K01History.add(question, 'kb');
 
     if (!state.terms.length) { renderEmpty(); return; }
 
@@ -1683,6 +1779,7 @@
     var now = Date.now();
     if (now - wikiState.lastAt < 700) { toast('请稍候再提交。'); return; }
     wikiState.lastAt = now;
+    if (window.K01History) window.K01History.add(q, 'wiki');
     var cfg = loadCfg();
     if (!backendReady(cfg)) {
       switchView('wiki');
@@ -1814,6 +1911,154 @@
   syncLibraryStat();
   setInterval(syncLibraryStat, 2000);
   renderCfgStatus();
+})();
+</script>
+
+<script>
+/* ---------- search history (isolated; does not touch CSV QA or wiki channels) ---------- */
+(function () {
+  'use strict';
+  var KEY = 'k01_search_history_v1';
+  var MAX = 50;
+  var list = [];
+  var mask = document.getElementById('historyMask');
+  var listEl = document.getElementById('historyList');
+  var footEl = document.getElementById('historyFootNote');
+  var clearBtn = document.getElementById('historyClearBtn');
+  var badgeEls = document.querySelectorAll('[data-hist-count]');
+  var openBtns = document.querySelectorAll('[data-hist-open]');
+  var clearArmed = false;
+  var clearTimer = null;
+
+  function safeParse(raw) { try { return JSON.parse(raw); } catch (e) { return null; } }
+  function load() {
+    var arr = safeParse(localStorage.getItem(KEY));
+    list = Array.isArray(arr)
+      ? arr.filter(function (x) { return x && typeof x.q === 'string' && x.q.trim(); }).slice(0, MAX)
+      : [];
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* ignore */ } }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function timeText(ts) {
+    var d = Date.now() - Number(ts || 0);
+    if (!isFinite(d) || d < 0) d = 0;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    if (d < 604800000) return Math.floor(d / 86400000) + ' 天前';
+    var dt = new Date(Number(ts));
+    return (dt.getMonth() + 1) + '月' + dt.getDate() + '日';
+  }
+  function updateBadges() { badgeEls.forEach(function (b) { b.textContent = String(list.length); }); }
+
+  function add(q, mode) {
+    var text = String(q == null ? '' : q).trim();
+    if (!text) return;
+    var m = mode === 'kb' ? 'kb' : 'wiki';
+    list = list.filter(function (x) { return !(x.q === text && x.mode === m); });
+    list.unshift({ id: 'h' + Date.now() + Math.random().toString(36).slice(2, 7), q: text, mode: m, at: Date.now() });
+    if (list.length > MAX) list = list.slice(0, MAX);
+    save();
+    updateBadges();
+  }
+
+  function render() {
+    if (!listEl) return;
+    if (!list.length) {
+      listEl.innerHTML = '<div class="hist-empty"><b>◻ ◻ ◻</b>暂无搜索历史<br>完成一次检索后，记录会出现在这里</div>';
+    } else {
+      listEl.innerHTML = list.map(function (x) {
+        var modeText = x.mode === 'kb' ? '条款问答 · CSV' : '纺织百科 · AI';
+        return '<div class="hist-item" data-mode="' + (x.mode === 'kb' ? 'kb' : 'wiki') + '">' +
+          '<div class="hist-main" data-hist-use="' + esc(x.id) + '" title="点击重新检索">' +
+            '<div class="hist-q">' + esc(x.q) + '</div>' +
+            '<div class="hist-meta"><span class="hist-mode">' + modeText + '</span><span>' + timeText(x.at) + '</span></div>' +
+          '</div>' +
+          '<button class="hist-del" type="button" data-hist-del="' + esc(x.id) + '" title="删除这条记录">删除</button>' +
+        '</div>';
+      }).join('');
+    }
+    updateBadges();
+    if (footEl) footEl.textContent = list.length
+      ? ('共 ' + list.length + ' 条记录 · 点击任意记录可重新检索 · 删除只影响本机记录')
+      : '点击任意记录可重新检索 · 删除只影响本机记录';
+  }
+
+  function disarmClear() {
+    clearArmed = false;
+    if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+    if (clearBtn) { clearBtn.textContent = '清空全部'; clearBtn.classList.remove('armed'); }
+  }
+  function open() { load(); render(); disarmClear(); if (mask) { mask.classList.add('show'); mask.setAttribute('aria-hidden', 'false'); } }
+  function close() { if (mask) { mask.classList.remove('show'); mask.setAttribute('aria-hidden', 'true'); } }
+
+  function use(id) {
+    var item = null;
+    list.forEach(function (x) { if (x.id === id) item = x; });
+    if (!item) return;
+    close();
+    var q = item.q;
+    var heroInput = document.getElementById('heroSearchInput');
+    var heroMode = document.getElementById('heroMode');
+    var qInput = document.getElementById('questionInput');
+    var wInput = document.getElementById('wikiQuery');
+    if (heroInput) heroInput.value = q;
+    if (heroMode) heroMode.value = item.mode;
+    if (item.mode === 'kb') {
+      if (qInput) qInput.value = q;
+      var tab = document.querySelector('.viewtab[data-view="kb"]');
+      if (tab && tab.dispatchEvent) tab.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      var ask = document.getElementById('askBtn');
+      if (ask) setTimeout(function () { ask.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); }, 80);
+    } else {
+      if (wInput) wInput.value = q;
+      var tab2 = document.querySelector('.viewtab[data-view="wiki"]');
+      if (tab2 && tab2.dispatchEvent) tab2.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      var wikiBtn = document.getElementById('wikiSearchBtn');
+      if (wikiBtn) setTimeout(function () { wikiBtn.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); }, 80);
+    }
+  }
+
+  openBtns.forEach(function (b) { b.addEventListener('click', open); });
+  var closeBtn = document.getElementById('historyCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', close);
+  if (mask) mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mask && mask.classList.contains('show')) close();
+  });
+
+  if (listEl) listEl.addEventListener('click', function (e) {
+    var target = e.target;
+    var del = target && target.closest ? target.closest('[data-hist-del]') : null;
+    if (del) {
+      var id = del.getAttribute('data-hist-del');
+      list = list.filter(function (x) { return x.id !== id; });
+      save(); render();
+      return;
+    }
+    var useEl = target && target.closest ? target.closest('[data-hist-use]') : null;
+    if (useEl) use(useEl.getAttribute('data-hist-use'));
+  });
+
+  if (clearBtn) clearBtn.addEventListener('click', function () {
+    if (!list.length) return;
+    if (!clearArmed) {
+      clearArmed = true;
+      clearBtn.textContent = '确认清空？';
+      clearBtn.classList.add('armed');
+      clearTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    list = [];
+    save(); render(); disarmClear();
+  });
+
+  window.K01History = { add: add, open: open, close: close, count: function () { return list.length; } };
+  load(); updateBadges();
 })();
 </script>
 
