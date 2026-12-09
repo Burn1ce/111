@@ -539,6 +539,28 @@
   .term-row small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
   .term-row .tr-def { font-size: 12px; color: #454a52; line-height: 1.6; }
   .term-row .tr-meta { font-size: 11px; color: var(--muted); text-align: right; line-height: 1.7; }
+  .term-list-card .card-head { border-bottom-color: var(--cyan); }
+  .term-list-card .step { background: var(--cyan); }
+  .term-list-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .term-filter {
+    width: 236px; max-width: 100%; padding: 7px 10px; font-size: 12px; color: var(--ink);
+    background: #fff; border: 1px solid rgba(255,255,255,.3); outline: none;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  }
+  .term-filter::placeholder { color: #9aa0a6; }
+  .term-filter:focus { border-color: var(--yellow); }
+  .term-expand, .term-more {
+    font-size: 11.5px; padding: 6px 12px; background: var(--cyan); border-color: var(--cyan); color: #fff;
+  }
+  .term-expand:hover:not(:disabled), .term-more:hover:not(:disabled) { background: var(--blue-deep); }
+  .term-list-summary { font-size: 11.5px; color: var(--muted); margin: 0 0 10px; }
+  .term-more { display: block; margin: 14px auto 6px; }
+  .term-list-pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; }
+  .pg-btn { font-size: 11.5px; padding: 5px 10px; background: #fff; border-color: var(--line); color: var(--ink); }
+  .pg-btn:hover:not(:disabled) { background: #f0f1eb; }
+  .pg-btn.active { background: var(--cyan); border-color: var(--cyan); color: #fff; }
+  .pg-gap { color: var(--muted); padding: 0 2px; font-size: 12px; }
+  .pg-info { font-size: 11px; color: var(--muted); margin-left: 6px; }
 
   .hist-page-card .card-head { border-bottom-color: var(--amber); }
   .hist-page-card .step { background: var(--amber); }
@@ -586,6 +608,8 @@
     .lead-grid, .term-overview, .guide-grid { grid-template-columns: 1fr; }
     .term-row { grid-template-columns: 1fr; }
     .term-row .tr-meta { text-align: left; }
+    .term-list-tools { width: 100%; }
+    .term-filter { flex: 1; width: auto; }
     .page-head .ph-index { font-size: 48px; }
   }
   @media (max-width: 520px) {
@@ -593,6 +617,7 @@
     .page-head { padding: 15px 16px 18px; }
     .page-head h2 { font-size: 20px; }
     .page-head .ph-index { display: none; }
+    .pg-info { width: 100%; text-align: center; margin-left: 0; }
   }
 </style>
 </head>
@@ -760,9 +785,20 @@
       <div class="term-stat"><b>GB/T</b><span>标准体系</span></div>
     </div>
 
-    <section class="card">
-      <div class="card-head"><h2><span class="step">02</span>术语清单</h2><span class="hint" id="termListMeta">当前术语库内容</span></div>
-      <div class="card-body"><div class="term-list" id="termList"><div class="empty-note">等待导入术语库</div></div></div>
+    <section class="card term-list-card">
+      <div class="card-head">
+        <h2><span class="step">02</span>术语清单</h2>
+        <div class="term-list-tools">
+          <input id="termListFilter" class="term-filter" type="search" placeholder="清单内检索：术语 / 简称 / 标准号" aria-label="在术语清单内检索" autocomplete="off">
+          <button id="termListExpand" class="term-expand" type="button" aria-expanded="false" style="display:none">展开全部</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="term-list-summary" id="termListMeta">当前术语库内容</div>
+        <div class="term-list" id="termList"><div class="empty-note">等待导入术语库</div></div>
+        <div class="term-list-pager" id="termListPager" style="display:none"></div>
+        <button id="termListMore" class="term-more" type="button" style="display:none">展开更多 ▾</button>
+      </div>
     </section>
 
     <div id="viewKb">
@@ -1711,19 +1747,123 @@
   }
   mountPages();
 
+  /* ---------- term list: local filter + collapsible + paged display ---------- */
+  var TERM_LIST_COLLAPSED = 5;
+  var TERM_LIST_PAGE_SIZE = 20;
+  var termListExpanded = false;
+  var termListPage = 1;
+  var lastTermListKey = '';
+
+  function termListMatch(t, kw) {
+    if (!kw) return true;
+    var hay = [
+      t.id, t.record_id, t.term, (t.aliases || []).join(' '),
+      t.definition, t.standard_no, t.clause_no, t.page_no
+    ].join(' ').toLowerCase();
+    return hay.indexOf(kw) >= 0;
+  }
+
+  function renderTermPager(pager, enabled, page, pageCount, total, key) {
+    if (!pager) return;
+    if (pager.getAttribute('data-key') === key) return;
+    pager.setAttribute('data-key', key);
+    if (!enabled || pageCount <= 1) {
+      pager.style.display = 'none';
+      pager.innerHTML = '';
+      return;
+    }
+    pager.style.display = '';
+    var html = '<button class="pg-btn" type="button" data-page="' + (page - 1) + '"' +
+      (page <= 1 ? ' disabled' : '') + '>◀ 上一页</button>';
+    var shown = [];
+    for (var i = 1; i <= pageCount; i++) {
+      if (i === 1 || i === pageCount || Math.abs(i - page) <= 2) shown.push(i);
+      else if (shown[shown.length - 1] !== '…') shown.push('…');
+    }
+    shown.forEach(function (p) {
+      if (p === '…') html += '<span class="pg-gap">…</span>';
+      else html += '<button class="pg-btn' + (p === page ? ' active' : '') +
+        '" type="button" data-page="' + p + '">' + p + '</button>';
+    });
+    html += '<button class="pg-btn" type="button" data-page="' + (page + 1) + '"' +
+      (page >= pageCount ? ' disabled' : '') + '>下一页 ▶</button>';
+    html += '<span class="pg-info">第 ' + page + ' / ' + pageCount + ' 页 · 共 ' + total +
+      ' 条 · 每页 ' + TERM_LIST_PAGE_SIZE + ' 条</span>';
+    pager.innerHTML = html;
+  }
+
   function renderTermList() {
     var box = $('termList');
     if (!box) return;
     var terms = window.K01Terms && window.K01Terms.get ? window.K01Terms.get() : [];
     var countEl = $('termStatCount');
     if (countEl) countEl.textContent = terms.length ? String(terms.length) : '—';
+
+    var filterEl = $('termListFilter');
+    var rawKw = filterEl ? filterEl.value.trim() : '';
+    var kw = rawKw.toLowerCase();
     var meta = $('termListMeta');
-    if (meta) meta.textContent = terms.length ? ('已载入 ' + terms.length + ' 条 · 只读展示') : '等待导入术语库';
+    var expandBtn = $('termListExpand');
+    var moreBtn = $('termListMore');
+    var pager = $('termListPager');
+
     if (!terms.length) {
-      box.innerHTML = '<div class="empty-note">等待导入术语库</div>';
+      if (meta) meta.textContent = '等待导入术语库';
+      if (expandBtn) expandBtn.style.display = 'none';
+      if (moreBtn) moreBtn.style.display = 'none';
+      if (pager) { pager.style.display = 'none'; pager.setAttribute('data-key', 'empty'); pager.innerHTML = ''; }
+      var emptyHtml = '<div class="empty-note">等待导入术语库</div>';
+      if (emptyHtml !== lastTermListKey) { box.innerHTML = emptyHtml; lastTermListKey = emptyHtml; }
       return;
     }
-    box.innerHTML = terms.map(function (t) {
+
+    var matched = kw ? terms.filter(function (t) { return termListMatch(t, kw); }) : terms;
+    var total = matched.length;
+    // 有检索词时自动展开全部命中，并按每页 20 条分页
+    var showAll = !!kw || termListExpanded;
+    var pageCount = Math.max(1, Math.ceil(total / TERM_LIST_PAGE_SIZE));
+    if (termListPage > pageCount) termListPage = pageCount;
+    if (termListPage < 1) termListPage = 1;
+    var visible = showAll
+      ? matched.slice((termListPage - 1) * TERM_LIST_PAGE_SIZE, termListPage * TERM_LIST_PAGE_SIZE)
+      : matched.slice(0, TERM_LIST_COLLAPSED);
+    var hidden = total - visible.length;
+
+    if (meta) {
+      var tail = pageCount > 1 ? (' · 第 ' + termListPage + ' / ' + pageCount + ' 页') : '';
+      if (kw) meta.textContent = '清单内检索「' + rawKw + '」· 命中 ' + total + ' / ' + terms.length + ' 条（不查询数据库）' + tail;
+      else if (termListExpanded) meta.textContent = '已载入 ' + terms.length + ' 条 · 每页 ' + TERM_LIST_PAGE_SIZE + ' 条' + tail;
+      else meta.textContent = '已载入 ' + terms.length + ' 条 · 当前显示 ' + visible.length + ' 条，展开后每页 ' + TERM_LIST_PAGE_SIZE + ' 条';
+    }
+    if (expandBtn) {
+      expandBtn.style.display = (kw || terms.length <= TERM_LIST_COLLAPSED) ? 'none' : '';
+      expandBtn.textContent = termListExpanded ? '收起清单 ▴' : ('展开全部 (' + terms.length + ') ▾');
+      expandBtn.setAttribute('aria-expanded', termListExpanded ? 'true' : 'false');
+    }
+    if (moreBtn) {
+      if (kw || (!termListExpanded && hidden <= 0) || (termListExpanded && terms.length <= TERM_LIST_COLLAPSED)) {
+        moreBtn.style.display = 'none';
+      } else {
+        moreBtn.style.display = '';
+        moreBtn.textContent = termListExpanded ? '收起清单 ▴' : ('展开更多 · 还有 ' + hidden + ' 条 ▾');
+      }
+    }
+    renderTermPager(pager, showAll, termListPage, pageCount, total,
+      (showAll ? 'p' : 'c') + '|' + termListPage + '|' + pageCount + '|' + total + '|' + kw);
+
+    var renderKey = terms.length + '|' + kw + '|' + termListExpanded + '|' + termListPage + '|' +
+      visible.map(function (t) {
+        return [t.record_id, t.id, t.term, t.definition, t.standard_no,
+          t.clause_no, t.page_no, (t.aliases || []).join('/')].join('~');
+      }).join('||');
+    if (renderKey === lastTermListKey) return;
+    lastTermListKey = renderKey;
+
+    if (!matched.length) {
+      box.innerHTML = '<div class="empty-note">清单内没有匹配「' + escapeHtml(rawKw) + '」的术语<br>仅在已载入的 ' + terms.length + ' 条术语中检索，不查询数据库</div>';
+      return;
+    }
+    box.innerHTML = visible.map(function (t) {
       var aliases = (t.aliases || []).join(' / ');
       return '<div class="term-row">' +
         '<div><span class="tr-id">' + escapeHtml(t.id || t.record_id || '') + '</span>' +
@@ -1737,6 +1877,34 @@
       '</div>';
     }).join('');
   }
+
+  var termFilterInput = $('termListFilter');
+  if (termFilterInput) termFilterInput.addEventListener('input', function () {
+    termListPage = 1;
+    renderTermList();
+  });
+  var termExpandBtn = $('termListExpand');
+  if (termExpandBtn) termExpandBtn.addEventListener('click', function () {
+    termListExpanded = !termListExpanded;
+    termListPage = 1;
+    renderTermList();
+  });
+  var termMoreBtn = $('termListMore');
+  if (termMoreBtn) termMoreBtn.addEventListener('click', function () {
+    termListExpanded = !termListExpanded;
+    termListPage = 1;
+    renderTermList();
+  });
+  var termPager = $('termListPager');
+  if (termPager) termPager.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-page]') : null;
+    if (!btn || btn.disabled) return;
+    var p = parseInt(btn.getAttribute('data-page'), 10);
+    if (!isNaN(p) && p >= 1) {
+      termListPage = p;
+      renderTermList();
+    }
+  });
 
   function toast(message) {
     if (!el.toast) return;
