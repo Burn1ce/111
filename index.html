@@ -407,6 +407,7 @@
     background: var(--yellow); border-radius: 8px;
   }
   .hist-open:hover .hist-badge { background: var(--ink); color: var(--yellow); }
+  .nav-card .nav-hist-badge { margin-left: 6px; vertical-align: 1px; font-weight: 800; }
   .view-hist {
     flex: 0 0 auto; min-width: 0; align-self: center; margin: 0 8px 6px 0;
     padding: 8px 14px; background: rgba(255,255,255,.06);
@@ -653,7 +654,7 @@
     </button>
     <button class="nav-card" type="button" data-page="history">
       <span class="nc-num">03 / HISTORY</span><span class="nc-icon">◷</span>
-      <b>历史记录</b><small>回看本机检索轨迹，一键重查或删除记录<b class="hist-badge" data-hist-count>0</b></small><span class="nc-arrow">↗</span>
+      <b>历史记录<span class="hist-badge nav-hist-badge" data-hist-count>0</span></b><small>回看本机检索轨迹，一键重查或删除记录</small><span class="nc-arrow">↗</span>
     </button>
     <button class="nav-card" type="button" data-page="guide">
       <span class="nc-num">04 / GUIDE</span><span class="nc-icon">?</span>
@@ -1763,6 +1764,36 @@
     return hay.indexOf(kw) >= 0;
   }
 
+  /* 术语清单排序：同一标准的术语排在一起，组内按记录编号升序；
+     左上角改用连续顺序号（01/02/...），T00x 编号保留在名称下方。 */
+  function termRecSeq(t) {
+    var m = String(t.record_id || t.id || '').match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  function orderTermsByStandard(list) {
+    var items = list.map(function (t, i) {
+      return { t: t, i: i, seq: termRecSeq(t), std: String(t.standard_no || '') };
+    });
+    // 每个标准组的代表序号 = 组内最小记录编号；组与组之间按该代表序号升序
+    var groupMin = {};
+    items.forEach(function (x) {
+      if (!(x.std in groupMin) || x.seq < groupMin[x.std]) groupMin[x.std] = x.seq;
+    });
+    items.sort(function (a, b) {
+      var ma = groupMin[a.std], mb = groupMin[b.std];
+      if (ma !== mb) return ma - mb;
+      if (a.seq !== b.seq) return a.seq - b.seq;
+      return a.i - b.i;
+    });
+    return items.map(function (x, i) {
+      var o = {};
+      for (var k in x.t) { if (Object.prototype.hasOwnProperty.call(x.t, k)) o[k] = x.t[k]; }
+      o._seq = i + 1;
+      return o;
+    });
+  }
+  function termSeqText(n) { return n < 10 ? ('0' + n) : String(n); }
+
   function renderTermPager(pager, enabled, page, pageCount, total, key) {
     if (!pager) return;
     if (pager.getAttribute('data-key') === key) return;
@@ -1795,7 +1826,8 @@
   function renderTermList() {
     var box = $('termList');
     if (!box) return;
-    var terms = window.K01Terms && window.K01Terms.get ? window.K01Terms.get() : [];
+    var rawTerms = window.K01Terms && window.K01Terms.get ? window.K01Terms.get() : [];
+    var terms = orderTermsByStandard(rawTerms);
     var countEl = $('termStatCount');
     if (countEl) countEl.textContent = terms.length ? String(terms.length) : '—';
 
@@ -1866,9 +1898,10 @@
     box.innerHTML = visible.map(function (t) {
       var aliases = (t.aliases || []).join(' / ');
       return '<div class="term-row">' +
-        '<div><span class="tr-id">' + escapeHtml(t.id || t.record_id || '') + '</span>' +
+        '<div><span class="tr-id">' + termSeqText(t._seq) + '</span>' +
           '<b>' + escapeHtml(t.term || '') + '</b>' +
-          '<small>' + (aliases ? ('简称：' + escapeHtml(aliases)) : '无简称') + '</small></div>' +
+          '<small>' + (t.record_id ? (t.record_id + ' · ') : '') +
+            (aliases ? ('简称：' + escapeHtml(aliases)) : '无简称') + '</small></div>' +
         '<div class="tr-def">' + escapeHtml(t.definition || '—') + '</div>' +
         '<div class="tr-meta">' +
           '<div>' + escapeHtml(t.standard_no || '—') + '</div>' +
@@ -2464,14 +2497,49 @@
     { title: '相变调温', sub: '微胶囊 / 蓄热 / 温控', q: '相变材料微胶囊如何实现纺织品调温？' },
     { title: '产业用纺织', sub: '土工 / 过滤 / 医卫', q: '产业用纺织品在土工、过滤和医疗卫生领域有哪些应用？' }
   ];
-  // Kept in sync with the five imported CSV terms so card 06 always resolves in the clause channel.
-  var QR_KB_TERMS = [
-    { title: '纤维成熟度', sub: '条款 2.1 / CSV 术语库', q: '棉纤维成熟度' },
-    { title: '成熟纤维', sub: '条款 2.6 / CSV 术语库', q: '成熟纤维' },
-    { title: '胞壁增厚度', sub: '条款 2.7 / CSV 术语库', q: '胞壁增厚度' },
-    { title: '纤维长度', sub: '条款 2.17 / CSV 术语库', q: '纤维长度' },
-    { title: '纤维细度', sub: '条款 2.28 / CSV 术语库', q: '细度' }
-  ];
+  // Card 06 is sourced from the LIVE CSV term library (window.K01Terms), never
+  // from a hardcoded list. A shuffled cursor walks the whole library so repeated
+  // refreshes rotate through all terms instead of the same five.
+  var qrKbOrder = [];
+  var qrKbCursor = 0;
+  var qrKbSignature = '';
+
+  function qrKbPool() {
+    var list = window.K01Terms && window.K01Terms.get ? window.K01Terms.get() : [];
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (t) { return t && String(t.term || '').trim(); });
+  }
+
+  function qrShuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function qrKbCard(term) {
+    var title = String(term.term || '').trim();
+    var std = String(term.standard_no || '').trim();
+    var clause = String(term.clause_no || '').trim();
+    var sub = (std ? std + (clause ? ' · 条款 ' + clause : '') : 'CSV 术语库') + ' / CSV 术语库';
+    return { mode: 'kb', title: title.slice(0, 14), sub: sub.slice(0, 48), q: title };
+  }
+
+  function nextKbCard() {
+    var pool = qrKbPool();
+    if (!pool.length) return null;
+    var sig = pool.length + '|' + (pool[0] && pool[0].record_id || '') + '|' + (pool[pool.length - 1] && pool[pool.length - 1].record_id || '');
+    if (sig !== qrKbSignature || !qrKbOrder.length || qrKbCursor >= qrKbOrder.length) {
+      qrKbSignature = sig;
+      qrKbOrder = qrShuffle(pool.map(function (_, i) { return i; }));
+      qrKbCursor = 0;
+    }
+    var idx = qrKbOrder[qrKbCursor++];
+    var term = pool[idx];
+    return term ? qrKbCard(term) : null;
+  }
   var qrBusy = false;
 
   function qrFallbackCards() {
@@ -2483,7 +2551,7 @@
     var cards = pool.slice(0, 5).map(function (x) {
       return { mode: 'wiki', title: x.title, sub: x.sub, q: x.q };
     });
-    var kb = QR_KB_TERMS[Math.floor(Math.random() * QR_KB_TERMS.length)];
+    var kb = nextKbCard() || { mode: 'kb', title: '术语条款', sub: '本地 CSV 术语库 / 可核验依据', q: '成熟纤维' };
     cards.push({ mode: 'kb', title: kb.title, sub: kb.sub, q: kb.q });
     return cards;
   }
@@ -2505,11 +2573,22 @@
       var card = nodes[i];
       card.setAttribute('data-mode', c.mode === 'kb' ? 'kb' : 'wiki');
       card.setAttribute('data-q', String(c.q || ''));
+      if (i === 5 && c.mode === 'kb') card.setAttribute('data-kb-live', '1');
       var num = card.querySelector('.qc-num');
       if (num) num.textContent = String(i + 1).length < 2 ? '0' + (i + 1) : String(i + 1);
       var b = card.querySelector('b'); if (b) b.textContent = String(c.title || '');
       var small = card.querySelector('small'); if (small) small.textContent = String(c.sub || '');
     }
+  }
+
+  // Replace the static card 06 once the cloud term library has loaded.
+  function primeKbCard() {
+    var nodes = document.querySelectorAll('.quick-card');
+    var card = nodes && nodes[5];
+    if (!card || card.getAttribute('data-kb-live') === '1') return;
+    var kb = nextKbCard();
+    if (!kb) return;
+    qrApply([null, null, null, null, null, kb]);
   }
 
   async function qrGenerate(cfg) {
@@ -2549,7 +2628,7 @@
           q: String(g.q || fb.q).slice(0, 160)
         });
       }
-      var kb = QR_KB_TERMS[Math.floor(Math.random() * QR_KB_TERMS.length)];
+      var kb = nextKbCard() || { mode: 'kb', title: '术语条款', sub: '本地 CSV 术语库 / 可核验依据', q: '成熟纤维' };
       cards.push({ mode: 'kb', title: kb.title, sub: kb.sub, q: kb.q });
       qrApply(cards);
       toast('已换一批 · 由' + backendName(cfg) + '生成');
@@ -2574,13 +2653,14 @@
   }
   var libTextEl = $('libText');
   if (libTextEl && window.MutationObserver) {
-    new MutationObserver(function () { syncLibraryStat(); renderTermList(); }).observe(libTextEl, {
+    new MutationObserver(function () { syncLibraryStat(); renderTermList(); primeKbCard(); }).observe(libTextEl, {
       childList: true, subtree: true, characterData: true
     });
   }
   syncLibraryStat();
   renderTermList();
-  setInterval(function () { syncLibraryStat(); renderTermList(); }, 2000);
+  primeKbCard();
+  setInterval(function () { syncLibraryStat(); renderTermList(); primeKbCard(); }, 2000);
   renderCfgStatus();
 })();
 </script>
