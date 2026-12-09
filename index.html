@@ -87,11 +87,17 @@
 
   /* ---------- hero / search console ---------- */
   .hero {
-    position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 26px; background: var(--ink-2); color: #eef0ea;
-    padding: 28px 30px 26px; margin-bottom: 18px;
+    position: relative; background: var(--ink-2); color: #eef0ea;
+    padding: 20px 26px 24px; margin-bottom: 18px;
     border-top: 8px solid var(--stripe); box-shadow: var(--shadow);
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
+  }
+  .hero-banner { margin-bottom: 16px; }
+  .hero-banner h2 { font-size: 25px; margin-bottom: 6px; }
+  .hero-banner p { margin-bottom: 12px; }
+  .hero-main {
+    display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+    gap: 16px; align-items: stretch;
   }
   .hero::after {
     content: "K01"; position: absolute; right: 16px; bottom: -14px; z-index: 0;
@@ -152,11 +158,39 @@
   .global-cfg.ready .gc-dot { background: var(--cyan); }
   .global-cfg button { padding: 5px 10px; font-size: 11px; flex: none; }
 
+  /* ---------- two separated search boards ---------- */
+  .board-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .search-board {
+    border: 1px solid rgba(255,255,255,.16); border-left: 4px solid var(--blue);
+    background: rgba(255,255,255,.035); padding: 11px 12px 12px;
+  }
+  .search-board.wiki { border-left-color: var(--red); }
+  .search-board-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 9px; flex-wrap: wrap;
+  }
+  .search-board-title { font-size: 12.5px; font-weight: 800; letter-spacing: .5px; }
+  .search-board.wiki .search-board-title { color: #ffb3b3; }
+  .search-board-badge {
+    font-size: 9px; letter-spacing: 1.4px; font-weight: 800; padding: 2px 7px;
+    color: var(--ink); background: var(--cyan);
+  }
+  .search-board.wiki .search-board-badge { background: var(--red); color: #fff; }
+  .search-board .search-bar { gap: 6px; }
+  .search-board .search-bar input { width: 100%; padding: 9px 10px; }
+  .search-board .search-bar .btn-primary { flex: none; padding-left: 15px; padding-right: 15px; }
+  .search-board .board-note { font-size: 10.5px; color: #9fa7af; margin-top: 9px; line-height: 1.5; }
+  .search-board.wiki .global-cfg { margin-top: 9px; }
+
   /* ---------- quick search items ---------- */
   .quick {
     background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--yellow);
     padding: 0 0 16px; margin-bottom: 18px; box-shadow: var(--shadow); clip-path: var(--cut);
   }
+  .hero-main .quick { margin-bottom: 0; display: flex; flex-direction: column; }
+  .hero-main .quick-grid { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 0 12px; align-content: start; }
+  .hero-main .quick-head { margin-bottom: 12px; padding: 10px 12px; }
+  .hero-main .quick-card { padding: 11px 12px 12px; }
   .quick-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--ink-2); color: #f3f3ec; padding: 11px 18px; margin-bottom: 14px;
@@ -462,7 +496,7 @@
   .modal .row { padding: 0 20px 20px; justify-content: flex-end; }
   footer { color: var(--muted); font-size: 11.5px; text-align: center; margin-top: 26px; letter-spacing: .5px; }
   @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; }
+    .hero-main { grid-template-columns: 1fr; }
     .kb-grid { grid-template-columns: 1fr; }
     .kb-right .card + .card { margin-top: 18px; }
     .quick-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -475,8 +509,8 @@
     h1 { font-size: 16px; }
     .hero h2 { font-size: 23px; }
     .quick-grid { grid-template-columns: 1fr; }
+    .hero-main .quick-grid { grid-template-columns: 1fr; }
     .search-bar { flex-wrap: wrap; }
-    .search-bar select { width: 100%; }
   }
 </style>
 </head>
@@ -504,62 +538,85 @@
   <div class="banner" id="configBanner"></div>
 
   <section class="hero">
-    <div class="hero-copy">
+    <div class="hero-banner">
       <div class="hero-kicker">SEARCH CONSOLE / 检索控制台</div>
       <h2>术语有出处，<br><em>知识无边界。</em></h2>
-      <p>条款通道只读第一天导入的 CSV 术语库，答案与依据可核验；百科通道可外接 DeepSeek，检索更广的纺织基础知识。两条通道彼此隔离，互不写入。</p>
+      <p>条款检索只读第一天导入的 CSV 术语库，答案与依据可核验；百科检索走外接 AI，覆盖更广的纺织基础知识。两条通道完全分开，互不写入。</p>
       <div class="hero-stats">
         <div class="stat"><b id="libStatCount">—</b><span>本地术语条数</span></div>
         <div class="stat"><b>CSV</b><span>条款数据来源</span></div>
         <div class="stat"><b>AI</b><span>百科检索模式</span></div>
       </div>
     </div>
-    <div class="hero-search">
-      <div class="hs-head">
-        <span>全局检索</span>
-        <div class="hs-head-actions">
-          <span class="tag">GLOBAL SEARCH</span>
-          <button class="hist-open" type="button" data-hist-open>历史记录 <b class="hist-badge" data-hist-count>0</b></button>
-        </div>
-      </div>
-      <div class="search-bar">
-        <select id="heroMode" aria-label="检索范围">
-          <option value="wiki">纺织百科 · DeepSeek</option>
-          <option value="kb">术语条款 · 本地 CSV</option>
-        </select>
-        <input id="heroSearchInput" type="text" placeholder="输入问题或关键词，例如：棉纤维成熟度是什么？">
-        <button id="heroSearchBtn" class="btn-primary" type="button">检索</button>
-      </div>
-      <div class="hot-row">
-        <span>热门</span>
-        <button class="chip" type="button" data-q="棉纤维成熟度是什么意思？">棉纤维成熟度</button>
-        <button class="chip" type="button" data-q="纤维长度是如何定义的？">纤维长度</button>
-        <button class="chip" type="button" data-q="色牢度包含哪些考核项目？">色牢度</button>
-        <button class="chip" type="button" data-q="什么是纱线的捻度？">捻度</button>
-      </div>
-      <div class="global-cfg" id="globalCfgBar">
-        <div class="gc-info"><span class="gc-dot" id="gcDot"></span><span id="gcText">百科通道未配置 API Key</span></div>
-        <button id="gcConfigBtn" type="button">配置</button>
-      </div>
-      <div class="hs-note" id="heroNote">百科通道需要配置 DeepSeek API Key（仅保存在本机浏览器）；条款通道使用已导入的 CSV 术语库。</div>
-    </div>
-  </section>
 
-  <section class="quick">
-    <div class="quick-head">
-      <h2>快捷检索</h2>
-      <div class="quick-head-right">
-        <span>QUICK ACCESS · 点击卡片直接进入对应通道</span>
-        <button class="qr-btn" id="quickRefresh" type="button" title="调用与百科相同的 API 换一批主题"><i class="qr-ico">⟳</i> 换一批</button>
+    <div class="hero-main">
+      <!-- 左：全局检索，两种检索方式各自独立成板块 -->
+      <div class="hero-search">
+        <div class="hs-head">
+          <span>全局检索</span>
+          <div class="hs-head-actions">
+            <span class="tag">GLOBAL SEARCH</span>
+            <button class="hist-open" type="button" data-hist-open>历史记录 <b class="hist-badge" data-hist-count>0</b></button>
+          </div>
+        </div>
+
+        <div class="board-grid">
+          <div class="search-board kb" id="boardKb">
+            <div class="search-board-head">
+              <span class="search-board-title">条款检索 · 本地 CSV</span>
+              <span class="search-board-badge">CLAUSE / 可核验</span>
+            </div>
+            <div class="search-bar">
+              <input id="heroSearchInput" type="text" placeholder="输入术语或简称，例如：棉纤维成熟度">
+              <button id="heroSearchBtn" class="btn-primary" type="button">检索</button>
+            </div>
+            <div class="hot-row">
+              <span>热门</span>
+              <button class="chip" type="button" data-q="棉纤维成熟度是什么意思？">棉纤维成熟度</button>
+              <button class="chip" type="button" data-q="纤维长度是如何定义的？">纤维长度</button>
+              <button class="chip" type="button" data-q="色牢度包含哪些考核项目？">色牢度</button>
+              <button class="chip" type="button" data-q="什么是纱线的捻度？">捻度</button>
+            </div>
+            <div class="board-note">只读 CSV 术语库，答案与条款依据逐条可核验。</div>
+          </div>
+
+          <div class="search-board wiki" id="boardWiki">
+            <div class="search-board-head">
+              <span class="search-board-title">百科检索 · 外接 AI</span>
+              <span class="search-board-badge">WIKI / 广域检索</span>
+            </div>
+            <div class="search-bar">
+              <input id="wikiHeroInput" type="text" placeholder="输入纺织知识问题，例如：什么是捻度？">
+              <button id="wikiHeroBtn" class="btn-primary" type="button">检索</button>
+            </div>
+            <div class="global-cfg" id="globalCfgBar">
+              <div class="gc-info"><span class="gc-dot" id="gcDot"></span><span id="gcText">百科通道未配置 API Key</span></div>
+              <button id="gcConfigBtn" type="button">配置</button>
+            </div>
+            <div class="board-note">使用内置 AI 或外接 DeepSeek，不读写 CSV 条款库。</div>
+          </div>
+        </div>
+        <div class="hs-note" id="heroNote">两种检索方式已完全分开：条款检索只读本地 CSV；百科检索走 AI 通道。</div>
       </div>
-    </div>
-    <div class="quick-grid">
-      <button class="quick-card" type="button" data-mode="wiki" data-q="常见天然纤维与化学纤维如何分类？各有什么特点？"><span class="qc-num">01</span><b>纤维原料</b><small>天然纤维 / 化学纤维 / 鉴别</small><i>↗</i></button>
-      <button class="quick-card" type="button" data-mode="wiki" data-q="纱线的捻度是什么？对织物性能有什么影响？"><span class="qc-num">02</span><b>纱线与捻度</b><small>纱线结构 / 捻向 / 强力</small><i>↗</i></button>
-      <button class="quick-card" type="button" data-mode="wiki" data-q="平纹、斜纹、缎纹三种基本织物组织有何区别？"><span class="qc-num">03</span><b>织物组织</b><small>平纹 / 斜纹 / 缎纹</small><i>↗</i></button>
-      <button class="quick-card" type="button" data-mode="wiki" data-q="纺织品染整的前处理、染色和后整理分别包含哪些工序？"><span class="qc-num">04</span><b>染整工艺</b><small>前处理 / 染色 / 后整理</small><i>↗</i></button>
-      <button class="quick-card" type="button" data-mode="wiki" data-q="纺织品常规检测项目有哪些？分别依据什么标准？"><span class="qc-num">05</span><b>检测与标准</b><small>色牢度 / 缩水率 / 强力</small><i>↗</i></button>
-      <button class="quick-card" type="button" data-mode="kb" data-q="成熟纤维"><span class="qc-num">06</span><b>术语条款</b><small>本地 CSV 术语库 / 可核验依据</small><i>↗</i></button>
+
+      <!-- 右：快捷检索 -->
+      <section class="quick">
+        <div class="quick-head">
+          <h2>快捷检索</h2>
+          <div class="quick-head-right">
+            <span>QUICK ACCESS · 点击卡片直达对应页面</span>
+            <button class="qr-btn" id="quickRefresh" type="button" title="调用与百科相同的 API 换一批主题"><i class="qr-ico">⟳</i> 换一批</button>
+          </div>
+        </div>
+        <div class="quick-grid">
+          <button class="quick-card" type="button" data-mode="wiki" data-q="常见天然纤维与化学纤维如何分类？各有什么特点？"><span class="qc-num">01</span><b>纤维原料</b><small>天然纤维 / 化学纤维 / 鉴别</small><i>↗</i></button>
+          <button class="quick-card" type="button" data-mode="wiki" data-q="纱线的捻度是什么？对织物性能有什么影响？"><span class="qc-num">02</span><b>纱线与捻度</b><small>纱线结构 / 捻向 / 强力</small><i>↗</i></button>
+          <button class="quick-card" type="button" data-mode="wiki" data-q="平纹、斜纹、缎纹三种基本织物组织有何区别？"><span class="qc-num">03</span><b>织物组织</b><small>平纹 / 斜纹 / 缎纹</small><i>↗</i></button>
+          <button class="quick-card" type="button" data-mode="wiki" data-q="纺织品染整的前处理、染色和后整理分别包含哪些工序？"><span class="qc-num">04</span><b>染整工艺</b><small>前处理 / 染色 / 后整理</small><i>↗</i></button>
+          <button class="quick-card" type="button" data-mode="wiki" data-q="纺织品常规检测项目有哪些？分别依据什么标准？"><span class="qc-num">05</span><b>检测与标准</b><small>色牢度 / 缩水率 / 强力</small><i>↗</i></button>
+          <button class="quick-card" type="button" data-mode="kb" data-q="成熟纤维"><span class="qc-num">06</span><b>术语条款</b><small>本地 CSV 术语库 / 可核验依据</small><i>↗</i></button>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -1401,7 +1458,9 @@
   }
 
   var el = {
-    heroMode: $('heroMode'), heroInput: $('heroSearchInput'), heroBtn: $('heroSearchBtn'),
+    heroInput: $('heroSearchInput'), heroBtn: $('heroSearchBtn'),
+    wikiHeroInput: $('wikiHeroInput'), wikiHeroBtn: $('wikiHeroBtn'),
+    boardKb: $('boardKb'), boardWiki: $('boardWiki'),
     heroNote: $('heroNote'), libStatCount: $('libStatCount'),
     gcBar: $('globalCfgBar'), gcDot: $('gcDot'), gcText: $('gcText'), gcConfigBtn: $('gcConfigBtn'),
     viewKb: $('viewKb'), viewWiki: $('viewWiki'),
@@ -1861,42 +1920,46 @@
     }
   });
 
-  /* ---------- homepage search routing ---------- */
-  function routeSearch() {
-    var mode = el.heroMode ? el.heroMode.value : 'wiki';
-    var q = String(el.heroInput ? el.heroInput.value : '').trim();
-    if (!q) { toast('请输入检索内容。'); return; }
+  /* ---------- homepage search routing: two independent boards ---------- */
+  function routeSearch(mode, q) {
+    if (mode !== 'kb' && mode !== 'wiki') mode = 'kb';
+    var source = mode === 'kb' ? el.heroInput : el.wikiHeroInput;
+    var query = String(q != null ? q : (source ? source.value : '')).trim();
+    if (!query) { toast('请输入检索内容。'); return; }
     if (mode === 'kb') {
       switchView('kb', { scroll: true });
       var input = $('questionInput');
       var ask = $('askBtn');
       if (!input || !ask) { toast('条款问答组件未加载。'); return; }
-      input.value = q;
+      input.value = query;
       ask.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     } else {
-      if (el.query) el.query.value = q;
+      if (el.query) el.query.value = query;
       switchView('wiki', { scroll: true });
-      wikiSearch(q);
+      wikiSearch(query);
     }
   }
-  if (el.heroBtn) el.heroBtn.addEventListener('click', routeSearch);
+  if (el.heroBtn) el.heroBtn.addEventListener('click', function () { routeSearch('kb'); });
   if (el.heroInput) el.heroInput.addEventListener('keydown', function (event) {
-    if (event.key === 'Enter') { event.preventDefault(); routeSearch(); }
+    if (event.key === 'Enter') { event.preventDefault(); routeSearch('kb'); }
+  });
+  if (el.wikiHeroBtn) el.wikiHeroBtn.addEventListener('click', function () { routeSearch('wiki'); });
+  if (el.wikiHeroInput) el.wikiHeroInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); routeSearch('wiki'); }
   });
   document.querySelectorAll('.hot-row .chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       var q = chip.getAttribute('data-q') || '';
       if (el.heroInput) el.heroInput.value = q;
-      if (el.heroMode) el.heroMode.value = 'kb';
-      routeSearch();
+      routeSearch('kb', q);
     });
   });
   document.querySelectorAll('.quick-card').forEach(function (card) {
     card.addEventListener('click', function () {
       var mode = card.getAttribute('data-mode') || 'wiki';
       var q = card.getAttribute('data-q') || '';
-      if (el.heroMode) el.heroMode.value = mode;
-      if (el.heroInput) el.heroInput.value = q;
+      if (mode === 'kb' && el.heroInput) el.heroInput.value = q;
+      if (mode === 'wiki' && el.wikiHeroInput) el.wikiHeroInput.value = q;
       if (el.query) el.query.value = q;
       card.classList.add('clicked');
       setTimeout(function () { card.classList.remove('clicked'); }, 420);
@@ -2145,12 +2208,15 @@
     if (!item) return;
     close();
     var q = item.q;
-    var heroInput = document.getElementById('heroSearchInput');
-    var heroMode = document.getElementById('heroMode');
+    var kbHeroInput = document.getElementById('heroSearchInput');
+    var wikiHeroInput = document.getElementById('wikiHeroInput');
     var qInput = document.getElementById('questionInput');
     var wInput = document.getElementById('wikiQuery');
-    if (heroInput) heroInput.value = q;
-    if (heroMode) heroMode.value = item.mode;
+    if (item.mode === 'kb') {
+      if (kbHeroInput) kbHeroInput.value = q;
+    } else {
+      if (wikiHeroInput) wikiHeroInput.value = q;
+    }
     if (item.mode === 'kb') {
       if (qInput) qInput.value = q;
       var tab = document.querySelector('.viewtab[data-view="kb"]');
