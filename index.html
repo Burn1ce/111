@@ -256,7 +256,7 @@
     border-left: 5px solid var(--blue); margin-bottom: 18px; padding: 0 0 18px;
     clip-path: var(--cut); box-shadow: var(--shadow);
   }
-  .kb-grid { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .kb-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
   .kb-grid .card { margin-bottom: 0; }
   .kb-right .card + .card { margin-top: 18px; }
   .card.kb-ask { border-left-color: var(--red); }
@@ -362,16 +362,24 @@
   .notice-wiki { border-left-color: var(--red); }
   .notice-wiki::before { background: var(--red); content: "!"; }
   .notice b { color: var(--ink); }
-  .source-card { border-left-color: var(--blue-deep) !important; }
-  .source-card .card-head { border-bottom-color: var(--blue-deep) !important; }
-  .source-card .card-body { font-size: 12px; color: #4c525a; }
-  .source-card .card-body p { margin: 0 0 10px; }
-  .source-card ul { margin: 0 0 12px; padding-left: 18px; }
-  .source-card li { margin-bottom: 4px; }
-  .source-card code { background: #eef0ea; padding: 1px 5px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
-  .readonly {
-    display: inline-block; margin-top: 4px; padding: 4px 9px; font-size: 10px; font-weight: 800;
-    letter-spacing: 1.5px; color: var(--ink); background: var(--yellow);
+  /* ---------- global import dock (page top-right) ---------- */
+  .import-dock {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    width: fit-content; max-width: 100%; margin: -8px 0 16px auto;
+    padding: 11px 16px; background: var(--panel);
+    border: 1px solid var(--line); border-left: 5px solid var(--blue);
+    box-shadow: var(--shadow); clip-path: var(--cut);
+  }
+  .import-dock .dock-head { display: flex; align-items: center; gap: 10px; }
+  .import-dock .dock-head b { font-size: 13px; letter-spacing: .5px; }
+  .import-dock .dock-hint { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .import-dock .dock-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .import-dock .dock-tools .hint { font-size: 11px; white-space: nowrap; }
+  .import-dock .dock-tools button { font-size: 11px; white-space: nowrap; padding: 6px 11px; }
+  .import-dock .file-label.btn-primary {
+    padding: 7px 13px; border: 1px solid var(--blue-deep); font-size: 11.5px;
+    font-weight: 700; letter-spacing: .3px; cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
   }
 
   /* ---------- wiki config ---------- */
@@ -503,6 +511,8 @@
     .cfg-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 720px) {
+    .import-dock { width: 100%; margin-left: 0; margin-top: 0; }
+    .import-dock .dock-head, .import-dock .dock-tools { width: 100%; }
     .meta-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .meta-item:nth-child(2) { border-right: none; }
     .app { padding: 14px 12px 36px; }
@@ -534,6 +544,16 @@
     </div>
     <div class="schedule"><span>SCHEDULE</span><i class="on"></i><i></i><i class="alt"></i><i></i><i></i><i></i></div>
   </header>
+
+  <div class="import-dock">
+    <div class="dock-head"><span class="step">01</span><div><b>导入术语库</b><span class="dock-hint">TERMS.CSV · 术语 / 简称 / 定义 / 标准号 / 条款号 / 页码 / 官方链接</span></div></div>
+    <div class="dock-tools">
+      <label class="file-label btn-primary" for="csvInput">选择 terms.csv</label>
+      <input id="csvInput" type="file" accept=".csv,text/csv">
+      <span class="hint" id="fileHint">尚未选择文件</span>
+      <button id="clearBtn" type="button" style="display:none">清空我导入的术语</button>
+    </div>
+  </div>
 
   <div class="banner" id="configBanner"></div>
 
@@ -627,33 +647,7 @@
   </div>
 
   <div class="view active" id="viewKb">
-    <div class="notice"><div><b>只读本地术语库。</b>本通道的答案与条款依据仅来自第一天导入的 CSV 记录，不调用任何外部百科接口；检索与回答逻辑保持原样。</div></div>
     <div class="kb-grid">
-      <div class="kb-left">
-        <section class="card kb-import">
-          <div class="card-head"><h2><span class="step">01</span>导入术语库</h2><span class="hint">TERMS.CSV · 术语 / 简称 / 定义 / 标准号 / 条款号 / 页码 / 官方链接</span></div>
-          <div class="card-body">
-            <div class="row">
-              <label class="file-label btn-primary" for="csvInput">选择 terms.csv</label>
-              <input id="csvInput" type="file" accept=".csv,text/csv">
-              <span class="hint" id="fileHint">尚未选择文件</span>
-              <button id="clearBtn" type="button" style="display:none">清空我导入的术语</button>
-            </div>
-          </div>
-        </section>
-        <section class="card source-card">
-          <div class="card-head"><h2><span class="step">S</span>数据来源与隔离</h2></div>
-          <div class="card-body">
-            <p>条款问答只读取 <code>textile_terms</code> 表中的术语记录，来源于 <code>terms.csv</code>。</p>
-            <ul>
-              <li>命中术语或简称后，用命中记录的定义组织答案。</li>
-              <li>标准号、条款号、页码、官方链接全部取自带命中的 CSV 记录。</li>
-              <li>查不到条款时显示「当前知识库未找到可核验的条款」。</li>
-            </ul>
-            <div class="readonly">READ ONLY · 与百科通道隔离</div>
-          </div>
-        </section>
-      </div>
       <div class="kb-right">
         <section class="card kb-ask">
           <div class="card-head"><h2><span class="step">02</span>提出问题</h2><span class="hint">SEARCH · 先匹配术语或简称，再用命中记录组织答案</span></div>

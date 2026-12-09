@@ -1,3 +1,8 @@
 .workbuddy/
 .tmp_test/
 *.bin
+.ppt_materials/
+.tmp_ppt/
+.slidep/
+*.log
+~$*
