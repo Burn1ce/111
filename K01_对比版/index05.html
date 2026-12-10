@@ -416,7 +416,6 @@ select { min-height: 44px; }
       <div class="search-hero" id="heroConsole">
         <div class="frame hero-inner">
           <h1 id="globalTitle">纺织术语与标准检索</h1>
-          <p class="hero-intro">查找纺织术语、标准条款及出处，或提问了解纺织基础知识。</p>
           <div class="search-console">
             <div class="search-modes" role="group" aria-label="检索方式">
               <button class="mode-btn" type="button" data-search-mode="kb" aria-controls="boardKb" aria-pressed="true">标准条款</button>
@@ -485,7 +484,7 @@ select { min-height: 44px; }
       <div class="frame discovery">
         <section class="quick" aria-labelledby="quickTitle">
           <div class="section-heading">
-            <div><h2 id="quickTitle">常用检索主题</h2><p>从纺织基础知识和常见条款入手。</p></div>
+            <div><h2 id="quickTitle">常用检索主题</h2></div>
             <button class="btn-quiet qr-btn" id="quickRefresh" type="button" title="换一组主题"><span class="qr-ico" aria-hidden="true">⟳</span> 换一批</button>
           </div>
           <div class="quick-grid">
@@ -516,7 +515,6 @@ select { min-height: 44px; }
       <div class="page-head">
         <div>
           <h1 id="termsTitle">术语库</h1>
-          <p>查询纺织术语定义、标准号、条款及原文出处。</p>
         </div>
         <div class="page-actions">
           <button type="button" id="browseTermsBtn">浏览清单</button>
@@ -583,13 +581,13 @@ select { min-height: 44px; }
           <h2 id="historyListTitle">最近检索</h2>
           <button id="pageHistoryClear" type="button">清空全部</button>
         </div>
-        <div class="card-body"><div class="hist-list" id="pageHistoryList"></div></div>
+        <div class="card-body"><div class="hist-list" id="pageHistoryList"></div><div class="term-list-pager" id="pageHistoryPager" style="display:none"></div></div>
       </section>
     </section>
 
     <section class="page frame content-page" id="pageFavorites" aria-labelledby="favoritesTitle">
       <div class="page-head">
-        <div><h1 id="favoritesTitle">我的收藏</h1><p>收藏重点术语与条款依据。收藏只保存在当前浏览器，不写入术语库、不上传云端。</p></div>
+        <div><h1 id="favoritesTitle">我的收藏</h1></div>
       </div>
       <section class="card fav-page-card" aria-labelledby="favListTitle">
         <div class="card-head">
@@ -599,6 +597,7 @@ select { min-height: 44px; }
         <div class="card-body">
           <div class="term-list-summary" id="favMeta" role="status">当前没有收藏的术语</div>
           <div class="term-list" id="favList"><div class="empty-note">还没有收藏。到「术语库」清单或条款依据卡片上点击 ☆ 即可收藏。</div></div>
+          <div class="term-list-pager" id="favPager" style="display:none"></div>
         </div>
       </section>
     </section>
@@ -684,7 +683,6 @@ select { min-height: 44px; }
     </section>
   </main>
 
-  <footer class="frame site-footer"><b>K01 纺织标准术语库</b><span>条款出处以标准原文为准</span></footer>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1851,6 +1849,8 @@ function formatK01Answer(container, text) {
   /* ---------- favorites: 仅存本机浏览器，不写 CSV / 云端 ---------- */
   var FAV_STORE_KEY = 'k01_favorites_v1';
   var favItems = [];
+  var FAV_PAGE_SIZE = 10;
+  var favPage = 1;
   var favRegistry = {};
 
   function favRecordKey(r) {
@@ -1960,6 +1960,7 @@ function formatK01Answer(container, text) {
       source: source === 'clause' ? 'clause' : 'term',
       ts: Date.now()
     });
+    favPage = 1;
     favSave();
     favUpdateBadges();
   }
@@ -1969,19 +1970,48 @@ function formatK01Answer(container, text) {
     favSave();
     favUpdateBadges();
   }
+  function favPagerHtml(page, pageCount, total) {
+    var html = '<button class="pg-btn" type="button" data-favpage="' + (page - 1) + '"' +
+      (page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    var shown = [];
+    for (var i = 1; i <= pageCount; i++) {
+      if (i === 1 || i === pageCount || Math.abs(i - page) <= 2) shown.push(i);
+      else if (shown[shown.length - 1] !== '\u2026') shown.push('\u2026');
+    }
+    shown.forEach(function (p) {
+      if (p === '\u2026') html += '<span class="pg-gap">\u2026</span>';
+      else html += '<button class="pg-btn' + (p === page ? ' active' : '') +
+        '" type="button" data-favpage="' + p + '">' + p + '</button>';
+    });
+    html += '<button class="pg-btn" type="button" data-favpage="' + (page + 1) + '"' +
+      (page >= pageCount ? ' disabled' : '') + '>下一页</button>';
+    html += '<span class="pg-info">第 ' + page + ' / ' + pageCount + ' 页 \u00b7 共 ' + total +
+      ' 条 \u00b7 每页 ' + FAV_PAGE_SIZE + ' 条</span>';
+    return html;
+  }
+
   function favRender() {
     var box = document.getElementById('favList');
     if (!box) return;
     favLoad();
     favUpdateBadges();
     var meta = document.getElementById('favMeta');
+    var pager = document.getElementById('favPager');
     if (!favItems.length) {
       box.innerHTML = '<div class="empty-note">还没有收藏。到「术语库」清单或条款依据卡片上点击 \u2606 即可收藏。</div>';
       if (meta) meta.textContent = '当前没有收藏的术语';
+      if (pager) { pager.style.display = 'none'; pager.innerHTML = ''; }
       return;
     }
-    if (meta) meta.textContent = '共 ' + favItems.length + ' 条 · 仅保存在当前浏览器';
-    box.innerHTML = favItems.map(function (it) {
+    var total = favItems.length;
+    var pageCount = Math.max(1, Math.ceil(total / FAV_PAGE_SIZE));
+    if (favPage > pageCount) favPage = pageCount;
+    if (favPage < 1) favPage = 1;
+    if (meta) meta.textContent = '共 ' + total + ' 条' +
+      (pageCount > 1 ? (' \u00b7 第 ' + favPage + ' / ' + pageCount + ' 页') : '') +
+      ' \u00b7 每页 ' + FAV_PAGE_SIZE + ' 条 \u00b7 仅保存在当前浏览器';
+    var start = (favPage - 1) * FAV_PAGE_SIZE;
+    box.innerHTML = favItems.slice(start, start + FAV_PAGE_SIZE).map(function (it) {
       var aliases = it.aliases.join(' / ');
       var sourceText = it.source === 'clause' ? '条款依据' : '术语清单';
       return '<div class="term-row">' +
@@ -1994,6 +2024,10 @@ function formatK01Answer(container, text) {
           '<div>条款 ' + favEsc(it.clause_no || '\u2014') + ' \u00b7 页 ' + favEsc(it.page_no || '\u2014') + '</div></div>' +
         '</div>';
     }).join('');
+    if (pager) {
+      if (pageCount <= 1) { pager.style.display = 'none'; pager.innerHTML = ''; }
+      else { pager.style.display = ''; pager.innerHTML = favPagerHtml(favPage, pageCount, total); }
+    }
   }
 
   document.addEventListener('click', function (ev) {
@@ -2051,6 +2085,13 @@ function formatK01Answer(container, text) {
   else favInitClear();
   favLoad();
   favUpdateBadges();
+  var favPagerEl = document.getElementById('favPager');
+  if (favPagerEl) favPagerEl.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-favpage]') : null;
+    if (!btn || btn.disabled) return;
+    var p = parseInt(btn.getAttribute('data-favpage'), 10);
+    if (!isNaN(p) && p >= 1) { favPage = p; favRender(); }
+  });
   window.K01Favorites = {
     all: function () { favLoad(); return favItems.slice(); },
     count: function () { return favItems.length; },
@@ -3525,7 +3566,10 @@ function formatK01Answer(container, text) {
   function getMax() { return window.K01Settings ? window.K01Settings.read().historyMax : 50; }
   var list = [];
   var pageListEl = document.getElementById('pageHistoryList');
+  var pagePagerEl = document.getElementById('pageHistoryPager');
   var pageClearBtn = document.getElementById('pageHistoryClear');
+  var HIST_PAGE_SIZE = 20;
+  var histPage = 1;
   var badgeEls = document.querySelectorAll('[data-hist-count]');
   var pageClearArmed = false;
   var pageClearTimer = null;
@@ -3568,14 +3612,15 @@ function formatK01Answer(container, text) {
     list.unshift({ id: 'h' + Date.now() + Math.random().toString(36).slice(2, 7), q: text, mode: m, at: Date.now() });
     if (list.length > getMax()) list = list.slice(0, getMax());
     save();
+    histPage = 1;
     notify();
   }
 
-  function htmlForList() {
-    if (!list.length) {
+  function htmlForItems(items) {
+    if (!items.length) {
       return '<div class="hist-empty">暂无检索记录。</div>';
     }
-    return list.map(function (x) {
+    return items.map(function (x) {
       var modeText = x.mode === 'kb' ? '标准条款' : '纺织百科';
       return '<div class="hist-item" data-mode="' + (x.mode === 'kb' ? 'kb' : 'wiki') + '">' +
         '<button class="hist-main" type="button" data-hist-use="' + esc(x.id) + '" title="重新检索">' +
@@ -3587,9 +3632,46 @@ function formatK01Answer(container, text) {
     }).join('');
   }
 
+  function buildPagerHtml(page, pageCount, total, size) {
+    var html = '<button class="pg-btn" type="button" data-page="' + (page - 1) + '"' +
+      (page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    var shown = [];
+    for (var i = 1; i <= pageCount; i++) {
+      if (i === 1 || i === pageCount || Math.abs(i - page) <= 2) shown.push(i);
+      else if (shown[shown.length - 1] !== '\u2026') shown.push('\u2026');
+    }
+    shown.forEach(function (p) {
+      if (p === '\u2026') html += '<span class="pg-gap">\u2026</span>';
+      else html += '<button class="pg-btn' + (p === page ? ' active' : '') +
+        '" type="button" data-page="' + p + '">' + p + '</button>';
+    });
+    html += '<button class="pg-btn" type="button" data-page="' + (page + 1) + '"' +
+      (page >= pageCount ? ' disabled' : '') + '>下一页</button>';
+    html += '<span class="pg-info">第 ' + page + ' / ' + pageCount + ' 页 \u00b7 共 ' + total +
+      ' 条 \u00b7 每页 ' + size + ' 条</span>';
+    return html;
+  }
+
+  function renderHistPager(pageCount, total) {
+    if (!pagePagerEl) return;
+    if (pageCount <= 1) {
+      pagePagerEl.style.display = 'none';
+      pagePagerEl.innerHTML = '';
+      return;
+    }
+    pagePagerEl.style.display = '';
+    pagePagerEl.innerHTML = buildPagerHtml(histPage, pageCount, total, HIST_PAGE_SIZE);
+  }
+
   function notify() {
-    pageListEl.innerHTML = htmlForList();
+    var total = list.length;
+    var pageCount = Math.max(1, Math.ceil(total / HIST_PAGE_SIZE));
+    if (histPage > pageCount) histPage = pageCount;
+    if (histPage < 1) histPage = 1;
+    var start = (histPage - 1) * HIST_PAGE_SIZE;
+    pageListEl.innerHTML = htmlForItems(list.slice(start, start + HIST_PAGE_SIZE));
     pageClearBtn.disabled = !list.length;
+    renderHistPager(pageCount, total);
     updateBadges();
   }
 
@@ -3611,6 +3693,12 @@ function formatK01Answer(container, text) {
     if (useEl) use(useEl.getAttribute('data-hist-use'));
   }
   pageListEl.addEventListener('click', onListClick);
+  if (pagePagerEl) pagePagerEl.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-page]') : null;
+    if (!btn || btn.disabled) return;
+    var p = parseInt(btn.getAttribute('data-page'), 10);
+    if (!isNaN(p) && p >= 1) { histPage = p; notify(); }
+  });
 
   function disarmPageClear() {
     pageClearArmed = false;
