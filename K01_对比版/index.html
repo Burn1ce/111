@@ -66,6 +66,12 @@ select { min-height: 44px; }
 .nav-card.active::after { position: absolute; right: 10px; bottom: 0; left: 10px; height: 3px; border-radius: 3px 3px 0 0; background: var(--blue); content: ""; }
 .hist-badge { background: var(--blue-soft); color: var(--blue-dark); border-radius: 10px; padding: 1px 5px; font-size: .75rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .hist-badge:empty, .hist-badge[data-empty] { display: none; }
+.fav-btn { border: 0; background: transparent; color: #aab6c8; font-size: 1.1rem; line-height: 1; padding: 2px 5px; margin-left: 5px; border-radius: 6px; cursor: pointer; vertical-align: middle; }
+.fav-btn:hover { background: #fff4d9; color: #d69a13; }
+.fav-btn.on { color: #e0a317; }
+.fav-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.fav-page-card .term-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.2fr) minmax(0, 1fr); }
+@media (max-width: 720px) { .fav-page-card .term-row { grid-template-columns: minmax(0, 1fr) auto; } }
 .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .header-actions button { white-space: nowrap; }
 .pill { display: inline-flex; gap: 7px; align-items: center; color: var(--muted); font-size: .8125rem; min-width: 0; }
@@ -141,6 +147,10 @@ select { min-height: 44px; }
 .card-body { padding: 15px 19px 17px; }
 #clauseSearch, #clauseResult, #wikiResult, #termListSection, #wikiSettings { scroll-margin-top: var(--header-offset); }
 .import-dock { margin-bottom: 14px; }
+.settings-stack { display: grid; gap: 12px; }
+.settings-item > summary { padding: 14px 19px; font-weight: 700; cursor: pointer; }
+.setting-field { display: block; max-width: 320px; }
+.setting-field input { width: 100%; margin-top: 6px; }
 .file-control { min-width: 0; max-width: 100%; }
 .file-control input { max-width: 100%; font-size: .875rem; color: var(--muted); }
 .file-control input::file-selector-button { background: var(--blue-soft); color: var(--blue-dark); border: 0; border-radius: 5px; padding: 5px 9px; margin-right: 8px; font: inherit; font-weight: 650; cursor: pointer; }
@@ -362,12 +372,12 @@ select { min-height: 44px; }
         <button class="nav-card active" type="button" data-page="global" aria-current="page">检索首页</button>
         <button class="nav-card" type="button" data-page="terms">术语库</button>
         <button class="nav-card" type="button" data-page="history">历史记录<span class="hist-badge nav-hist-badge" data-hist-count>0</span></button>
-        <button class="nav-card" type="button" data-page="guide">使用帮助</button>
+        <button class="nav-card" type="button" data-page="favorites">我的收藏<span class="hist-badge fav-badge" data-fav-count>0</span></button>
+        <button class="nav-card" type="button" data-page="settings">设置</button>
       </nav>
       <div class="header-actions">
-        <span class="pill" id="authPill"><span class="dot" aria-hidden="true"></span><span id="authText">正在检查登录…</span></span>
         <button id="loginBtn" class="btn-quiet" type="button">登录 / 注册</button>
-        <button id="logoutBtn" class="btn-quiet" type="button" style="display:none">退出登录</button>
+        <span class="pill" id="authPill"><span class="dot" aria-hidden="true"></span><span id="authText">正在检查登录…</span></span>
       </div>
     </div>
   </header>
@@ -435,7 +445,6 @@ select { min-height: 44px; }
               </div>
               <div class="global-cfg" id="globalCfgBar">
                 <span id="gcText">正在读取百科配置…</span>
-                <button class="text-button" id="gcConfigBtn" type="button">后端设置</button>
               </div>
             </div>
           </div>
@@ -469,30 +478,7 @@ select { min-height: 44px; }
               <div class="card-body"><div class="answer-box empty" id="wikiAnswer">提交问题后显示回答。</div></div>
             </section>
           </div>
-          <details class="card disclosure wiki-config" id="wikiSettings">
-            <summary>检索后端设置</summary>
-            <div class="card-body">
-              <div class="cfg-grid">
-                <label>检索后端<select id="wikiBackend">
-                  <option value="builtin">内置 AI</option>
-                  <option value="deepseek">DeepSeek 外接</option>
-                </select></label>
-                <div class="cfg-grid" id="deepseekFields" hidden>
-                  <label>DeepSeek API Key<input id="wikiApiKey" type="password" placeholder="sk-..." autocomplete="off"></label>
-                  <label>DeepSeek 模型<input id="wikiModel" type="text" value="deepseek-chat" placeholder="deepseek-chat"></label>
-                  <label>DeepSeek Base URL<input id="wikiBaseUrl" type="url" value="https://api.deepseek.com" placeholder="https://api.deepseek.com"></label>
-                </div>
-              </div>
-              <p class="hint field-note" id="wikiCfgStatus" role="status">正在检查…</p>
-              <div class="row">
-                <button id="wikiSaveCfg" class="btn-primary" type="button">保存配置</button>
-                <button id="wikiTestBtn" type="button">测试连接</button>
-                <button id="wikiResetBlock" type="button" style="display:none">重试直连</button>
-              </div>
-              <div class="wiki-diag" id="wikiDiag" style="display:none"></div>
-              <p class="hint field-note">内置 AI 使用 WorkBuddy 模型，可能消耗模型积分。API Key 保存在当前浏览器。</p>
-            </div>
-          </details>
+
         </div>
       </section>
 
@@ -534,23 +520,10 @@ select { min-height: 44px; }
         </div>
         <div class="page-actions">
           <button type="button" id="browseTermsBtn">浏览清单</button>
-          <button type="button" id="importTermsBtn" aria-controls="importDock" aria-expanded="false">管理语料</button>
         </div>
       </div>
 
-      <section class="card import-dock" id="importDock" aria-labelledby="importTitle" hidden>
-        <div class="card-head"><h2 id="importTitle">导入术语库</h2><span class="hint">需登录 WorkBuddy</span></div>
-        <div class="card-body">
-          <div class="row">
-            <div class="file-control">
-              <input id="csvInput" type="file" accept=".csv,text/csv" aria-describedby="fileHint">
-            </div>
-            <span class="hint" id="fileHint">支持 CSV 文件，最大 5 MB</span>
-            <button id="clearBtn" type="button" style="display:none">清空已导入术语</button>
-          </div>
-          <p class="hint field-note">导入会替换已导入的记录。文件应包含术语、定义、标准号及出处等字段。</p>
-        </div>
-      </section>
+
 
       <div id="viewKb">
         <section class="card kb-ask" id="clauseSearch" tabindex="-1">
@@ -614,64 +587,99 @@ select { min-height: 44px; }
       </section>
     </section>
 
-    <section class="page frame content-page" id="pageGuide" aria-labelledby="guideTitle">
+    <section class="page frame content-page" id="pageFavorites" aria-labelledby="favoritesTitle">
       <div class="page-head">
-        <div><h1 id="guideTitle">使用帮助</h1><p>了解如何检索、验证条款和导入语料。</p></div>
+        <div><h1 id="favoritesTitle">我的收藏</h1><p>收藏重点术语与条款依据。收藏只保存在当前浏览器，不写入术语库、不上传云端。</p></div>
       </div>
-      <div class="guide-grid">
-        <section class="card guide-card">
-          <div class="card-head"><h2>检索与核验</h2></div>
-          <div class="card-body">
-            <ol>
-              <li>在「检索首页」选择「标准条款」，输入术语、简称或问题。</li>
-              <li>在术语库查看「检索答案」和「条款依据」。依据区显示标准号、条款号、页码和官方链接。</li>
-              <li>查询两个术语时，可直接输入「含水率和回潮率」。点击答案中的序号查看对应条款。</li>
-              <li>需要了解更广的纺织知识时，切换到「纺织百科」，查看 AI 生成的参考回答。</li>
-            </ol>
-          </div>
-        </section>
-        <section class="card guide-card">
-          <div class="card-head"><h2>导入语料</h2></div>
-          <div class="card-body">
-            <ol>
-              <li>点击右上角「登录 / 注册」，用邮箱验证码登录，再进入「术语库」。</li>
-              <li>点击「管理语料」，选择符合下方字段规范的 CSV 文件。</li>
-              <li>确认导入前请核对识别的条数并备份现有语料。导入会替换已导入的记录。</li>
-            </ol>
-          </div>
-        </section>
-      <section class="card guide-card wide">
-        <div class="card-head"><h2>CSV 字段规范</h2><span class="hint">第一行表头 · 别名用竖线分隔</span></div>
-        <div class="guide-body">
-          <table class="guide-table">
-            <thead><tr><th>字段</th><th>含义</th><th>示例</th></tr></thead>
-            <tbody>
-              <tr><td>id</td><td>记录编号，用于模型候选校验</td><td>T001</td></tr>
-              <tr><td>term</td><td>正式术语名称</td><td>棉纤维成熟度</td></tr>
-              <tr><td>aliases</td><td>简称 / 别名，多个用 <code>|</code> 分隔</td><td>成熟度|成熟纤维</td></tr>
-              <tr><td>definition</td><td>术语定义，答案据此生成</td><td>纤维胞壁增厚的程度…</td></tr>
-              <tr><td>standard_no</td><td>标准号</td><td>GB/T 3291.1-1997</td></tr>
-              <tr><td>clause</td><td>条款号</td><td>2.1</td></tr>
-              <tr><td>page</td><td>页码</td><td>3</td></tr>
-              <tr><td>source_url</td><td>官方或可核验链接</td><td>https://…</td></tr>
-            </tbody>
-          </table>
-          <p style="margin:12px 0 0">也可使用中文表头（术语 / 简称 / 定义 / 标准号 / 条款 / 页码 / 官方链接）。导入会替换此前导入的记录，操作不可撤销，请先确认备份。</p>
+      <section class="card fav-page-card" aria-labelledby="favListTitle">
+        <div class="card-head">
+          <h2 id="favListTitle">已收藏卡片</h2>
+          <button id="pageFavClear" type="button">清空收藏</button>
+        </div>
+        <div class="card-body">
+          <div class="term-list-summary" id="favMeta" role="status">当前没有收藏的术语</div>
+          <div class="term-list" id="favList"><div class="empty-note">还没有收藏。到「术语库」清单或条款依据卡片上点击 ☆ 即可收藏。</div></div>
         </div>
       </section>
-
-      <section class="card guide-card wide">
-        <div class="card-head"><h2>常见问题</h2></div>
-        <div class="guide-body">
-          <details class="faq"><summary>为什么条款检索和百科检索要分开？</summary><div>条款检索只允许依据 CSV 中的术语记录作答，标准号、条款号、页码都可追溯；百科检索使用 AI 生成通用知识，两者数据通道完全隔离，避免把模型生成内容误当成标准条款。</div></details>
-          <details class="faq"><summary>DeepSeek API Key 保存在哪里？</summary><div>只保存在当前浏览器的 localStorage，不会上传项目资产。本地预览环境下，DeepSeek 请求经 127.0.0.1:8787 本机代理转发；如需使用自己的 Key，请确保代理已启动。</div></details>
-          <details class="faq"><summary>成员为什么需要正式发布链接？</summary><div>项目资产中的静态 HTML 预览域名与云服务允许的 Origin 不一致，会导致术语库读取失败。请使用已发布的正式链接访问，链接不变，后续改版重新发布即可。</div></details>
-          <details class="faq"><summary>查不到条款时显示什么？</summary><div>答案区会分三段说明：先明确「本库未收录该词条」（这是语料范围问题，不代表该织物没有标准），再列出可能原因（尚未导入 / 市场俗称 / 标准在立项报批 / 仅有团标企标），最后给出建议下一步与官方标准查证入口。系统不会为此编造标准号、条款号或页码。</div></details>
-          <details class="faq"><summary>搜索「凉感面料」「抗菌面料」这类新叫法会怎样？</summary><div>这类名称多为市场俗称，没有对应的术语标准，但往往有对应的检测方法标准。系统会查内置的「功能声称映射表」，给出如 GB/T 35263-2017（凉感）、GB/T 20944 系列（抗菌）等可核验依据，并明确标注「这是功能检测依据，不是该名称的术语定义」。该映射独立于 CSV 术语库，不写数据库、不参与模型生成答案。对暂无统一国标的概念（可降解、石墨烯、相变调温等）会如实说明并引导到官方平台核验。</div></details>
-          <details class="faq"><summary>依据卡片上的等级标签是什么意思？</summary><div>按标准号前缀标注证据等级：GB/T 为国家标准、FZ/T 为行业标准、T/ 为团体标准、Q/ 为企业标准。等级只作提示，标准可能已被替代或废止，引用前请在官方平台确认现行状态。</div></details>
-          <details class="faq"><summary>历史记录会同步给其他成员吗？</summary><div>不会。历史仅保存在本机浏览器，按“问题 + 通道”去重，最多 50 条；清空需要二次确认。</div></details>
+    </section>
+    <section class="page frame content-page" id="pageSettings" aria-labelledby="settingsTitle">
+      <div class="page-head">
+        <div><h1 id="settingsTitle">设置</h1><p>管理本机语料、百科后端、历史与收藏上限，以及账号。所有配置仅保存在当前浏览器。</p></div>
+      </div>
+      <div class="settings-stack">
+        <details class="card disclosure settings-item" id="setCorpusItem">
+          <summary>管理语料</summary>
+          <div class="card-body">
+            <p class="hint field-note">从本机 CSV 导入术语库；清空只影响本机已导入的记录。导入的操作入口如下。</p>
+      <section class="card import-dock" id="importDock" aria-labelledby="importTitle">
+        <div class="card-head"><h2 id="importTitle">导入术语库</h2><span class="hint">需登录</span></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="file-control">
+              <input id="csvInput" type="file" accept=".csv,text/csv" aria-describedby="fileHint">
+            </div>
+            <span class="hint" id="fileHint">支持 CSV 文件，最大 5 MB</span>
+            <button id="clearBtn" type="button" style="display:none">清空已导入术语</button>
+          </div>
+          <p class="hint field-note">导入会替换已导入的记录。文件应包含术语、定义、标准号及出处等字段。</p>
         </div>
       </section>
+          </div>
+        </details>
+          <details class="card disclosure wiki-config" id="wikiSettings">
+            <summary>后端设置</summary>
+            <div class="card-body">
+              <div class="cfg-grid">
+                <label>检索后端<select id="wikiBackend">
+                  <option value="builtin">内置 AI</option>
+                  <option value="deepseek">DeepSeek 外接</option>
+                </select></label>
+                <div class="cfg-grid" id="deepseekFields" hidden>
+                  <label>DeepSeek API Key<input id="wikiApiKey" type="password" placeholder="sk-..." autocomplete="off"></label>
+                  <label>DeepSeek 模型<input id="wikiModel" type="text" value="deepseek-chat" placeholder="deepseek-chat"></label>
+                  <label>DeepSeek Base URL<input id="wikiBaseUrl" type="url" value="https://api.deepseek.com" placeholder="https://api.deepseek.com"></label>
+                </div>
+              </div>
+              <p class="hint field-note" id="wikiCfgStatus" role="status">正在检查…</p>
+              <div class="row">
+                <button id="wikiSaveCfg" class="btn-primary" type="button">保存配置</button>
+                <button id="wikiTestBtn" type="button">测试连接</button>
+                <button id="wikiResetBlock" type="button" style="display:none">重试直连</button>
+              </div>
+              <div class="wiki-diag" id="wikiDiag" style="display:none"></div>
+              <p class="hint field-note">内置 AI 使用 WorkBuddy 模型，可能消耗模型积分。API Key 保存在当前浏览器。</p>
+            </div>
+          </details>
+        <details class="card disclosure settings-item" id="setHistoryItem">
+          <summary>历史记录设置</summary>
+          <div class="card-body">
+            <label class="setting-field">最大可保存数量（50–500）
+              <input id="historyMaxInput" type="number" min="50" max="500" step="1" inputmode="numeric">
+            </label>
+            <p class="hint field-note" id="historyMaxMeta" role="status"></p>
+            <div class="row"><button id="historyMaxSave" class="btn-primary" type="button">保存设置</button></div>
+          </div>
+        </details>
+        <details class="card disclosure settings-item" id="setFavItem">
+          <summary>收藏设置</summary>
+          <div class="card-body">
+            <label class="setting-field">最大可收藏数量（10–100）
+              <input id="favMaxInput" type="number" min="10" max="100" step="1" inputmode="numeric">
+            </label>
+            <p class="hint field-note" id="favMaxMeta" role="status"></p>
+            <div class="row"><button id="favMaxSave" class="btn-primary" type="button">保存设置</button></div>
+          </div>
+        </details>
+        <details class="card disclosure settings-item" id="setAccountItem">
+          <summary>账号设置</summary>
+          <div class="card-body">
+            <p class="hint field-note" id="accountStatus" role="status">正在读取账号…</p>
+            <div class="row">
+              <button id="accountSwitchBtn" class="btn-primary" type="button">切换账号</button>
+              <button id="accountLogoutBtn" type="button">退出登录</button>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
   </main>
@@ -703,6 +711,32 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
 </script>
 <script type="application/json" id="k01BundledCorpus">"id,term,aliases,definition,standard_no,clause,page,source_url\r\nT001,棉纤维成熟度,成熟度|maturity|棉成熟度,棉纤维胞壁增厚或充满的程度。,GB/T 3291.1-1997,2.1,1,https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B\r\nT002,成熟纤维,mature fiber|mature fibre,棉纤维按规定条件膨胀后，无转曲、且形状近似棒状，胞壁发育充分的纤维。其胞壁厚度等于或大于其最大宽度的四分之一。,GB/T 3291.1-1997,2.6,1,https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B\r\nT003,胞壁增厚度,成熟度比|maturity ratio,纤维胞壁的实际横截面积对相同周长的圆面积之比。,GB/T 3291.1-1997,2.7,1,https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B\r\nT004,纤维长度,fiber length|fibre length,在一定条件下，纤维自然伸展时测得的两端点间的距离。,GB/T 3291.1-1997,2.17,2,https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B\r\nT005,细度,粗细|fineness,纤维或纱线粗细的程度。以直径、单位长度质量或单位质量长度等不同指标表示。,GB/T 3291.1-1997,2.28,2,https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=240CF52F0DE9C7A5621E92BFF86A297B\r\nT006,化学纤维,化纤|chemical fiber|chemical fibre,除天然纤维以外的，由人工制造的纤维。注：化学纤维分为再生纤维、合成纤维和无机纤维。,GB/T 4146.2-2017,2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT007,再生纤维,人造纤维|regenerated fiber|regenerated fibre,以天然产物（纤维素、蛋白质等）为原料，经纺丝过程制成的化学纤维。,GB/T 4146.2-2017,2.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT008,合成纤维,合纤|synthetic fiber|synthetic fibre,以有机单体等化学原料合成的聚合物制成的化学纤维。,GB/T 4146.2-2017,2.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT009,循环再利用化学纤维,再生化纤|回收纤维|recycled fiber|recycled chemical fibre,采用回收的废旧聚合物材料和废旧纺织材料加工制成的纤维。注：按生产工艺分化学法和物理法两种。,GB/T 4146.2-2017,2.8,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT010,智能化学纤维,智能纤维|smart fiber|intelligent fiber,能感知环境变化或刺激并做出反应的纤维。,GB/T 4146.2-2017,2.11,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT011,长丝,filament|continuous filament|连续长丝,连续长度很长的单根或多根丝条。长度一般以千米计。,GB/T 4146.2-2017,3.1,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT012,短纤维,短纤|staple fiber|staple fibre,化学纤维的切段纤维。,GB/T 4146.2-2017,3.2,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT013,预张力,pretension|pre-tension,为使试样伸直，在试验开始前加于试样的力。,GB/T 4146.3-2011,2.1.9,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT014,线密度,linear density,纤维或纱线单位长度的质量。,GB/T 4146.3-2011,2.3.1,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT015,回潮率,moisture regain|回潮,按规定的方法测定的纺织纤维中任何形态水的质量对被测纤维的干燥质量百分率。,GB/T 4146.3-2011,2.11.2,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT016,公定回潮率,公定回潮|official moisture regain,纺织纤维回潮率的约定值。,GB/T 4146.3-2011,2.11.4,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT017,公定质量,公量|conditioned mass|conditioned weight,纤维在公定回潮率下的质量。,GB/T 4146.3-2011,2.11.10,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT018,切断,断头|cutting|end break,绞装丝络丝过程中所发生的断裂。,GB/T 32014-2015,2.27,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT019,抱合,抱合力|cohesion,构成生丝的茧丝间互相胶着的牢固程度。,GB/T 32014-2015,2.28,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT020,断裂强度,比强度|tenacity|specific strength,断裂强力与试样纤度（细度）的比值。,GB/T 32014-2015,2.33,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT021,捻度,twist|twist per meter,丝线沿轴向1 m长度内的捻回数。,GB/T 32014-2015,2.38,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT022,分选毛,选毛|sorted wool,按照毛的品质特征或生长部位拣选分类后的毛纤维。,GB/T 5706-2018,2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT023,洗净毛,净毛|scoured wool,经洗涤去除汗脂、尘杂污垢后的毛纤维。,GB/T 5706-2018,2.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT024,丝光毛,丝光羊毛|mercerized wool|mercerised wool,经氯化等化学或其他方法处理，基本去除纤维鳞片，表面为丝一般光泽效果并具有抗毡化性能的羊毛纤维。,GB/T 5706-2018,2.7,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT025,纤维棉结,棉结|nep|neps,棉纤维互相缠绕在一起形成的结。,GB/T 35931-2018,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=B8AB46BFDF3C359EDC698406CAF673C3\r\nT026,绢纺原料,silk spinning raw material|silk waste,养蚕、制丝、丝织业中产生的次茧、下茧和缫丝副产品（长吐、滞头、茧衣、屑丝）以及织造过程中的余丝和剪下来的边丝的总称。,GB/T 32015-2015,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=57363176B0FDD660F6188F3D6E6D9D37\r\nT027,续燃,afterflame|after-flame,在规定的试验条件下，移开（点）火源后材料的有焰燃烧。,GB/T 33731-2017,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=E63F12CF6F3E29CA26BF1A193DE9A7F4\r\nT028,分拣,sorting|donated textile sorting,按用途、适用对象及洗涤工艺要求对捐赠用纺织品进行清点、分类的一种处理方式。,GB/T 38418-2019,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=760C5C8D0FA5527B027FC9F1E19A7AEB\r\nT029,绳带,绳带类|cords and tapes,束带和绳索的总称，指任何纺织或非纺织材料的绳索、链带、条带、细绳或狭带，包括绳带末端的饰物，如绳索扣、毛绒球、羽毛或珠子等。,GB/T 23155-2008,3.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=338D091C18A5103DA86BF1394F2CC623\r\nT030,条干不匀,条干|unevenness|yarn unevenness,纱条沿长度方向粗细（截面积、直径、线密度等）不均匀的程度。本部分特指直径不均匀的程度。,GB/T 3292.2-2009,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=107E727CAB6DB46D449115771AC07C90\r\nT031,无机纤维,矿物纤维|inorganic fiber|inorganic fibre,以矿物质等为原料制成的纤维。,GB/T 4146.2-2017,2.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT032,再生纤维素纤维,再生纤维素|regenerated cellulose fiber|regenerated cellulose fibre,以天然纤维素为原料，经纺丝过程制成的再生纤维。,GB/T 4146.2-2017,2.5,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT033,再生蛋白质纤维,再生蛋白纤维|regenerated protein fiber|regenerated protein fibre,以天然蛋白质为原料，经纺丝过程制成的再生纤维。,GB/T 4146.2-2017,2.6,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT034,生物基化学纤维,生物基纤维|bio-based fiber|biobased fiber,以生物质为原料或含有生物质来源单体的聚合物所制成的纤维。,GB/T 4146.2-2017,2.7,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT035,功能性化学纤维,功能纤维|functional fiber|functional fibre,在纤维生产过程中赋予其的，具有超出常规纤维功能的纤维。,GB/T 4146.2-2017,2.9,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT036,高性能化学纤维,高性能纤维|high performance fiber|high-performance fibre,本身的物理机械性能、热性能突出，或具有某些特殊性能的纤维。,GB/T 4146.2-2017,2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT037,工业长丝,工业丝|industrial filament|industrial yarn,用于工业领域的具有较高的物理机械性能的化学纤维长丝。,GB/T 4146.2-2017,3.3,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT038,单丝,单纤|monofilament,一根纤维的连续长丝。,GB/T 4146.2-2017,3.4,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT039,改性纤维,差别化纤维|modified fiber|modified fibre,以化学或物理方法改进常规化学纤维的某些性能所得到的纤维。,GB/T 4146.2-2017,3.5,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT040,预取向丝,POY|partially oriented yarn,经高速纺丝制成部分取向的化纤长丝。,GB/T 4146.2-2017,3.6,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT041,高取向丝,HOY|highly oriented yarn,由超高速纺丝得到的结晶高取向化纤长丝。,GB/T 4146.2-2017,3.7,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT042,全拉伸丝,FDY|全牵伸丝|fully drawn yarn,由纺丝、拉伸一步法得到的充分结晶、取向化纤长丝。,GB/T 4146.2-2017,3.8,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=8AE76A8E904503FA0BDFC0393A213746\r\nT043,卷装丝,卷装|package yarn|cone yarn,为了便于加工、储存和运输，将若干长度的化学纤维卷装成适宜的形式。卷装形式有“无支撑”（如绞纱）和“有支撑”（如筒子纱、纸管纱）两类。简称卷装。,GB/T 4146.3-2011,2.2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT044,批,batch|lot,根据不同目的，按产品原料、生产工艺等所划分的计数单位。,GB/T 4146.3-2011,2.2.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT045,批样品,批样|lot sample,能代表整个批的包装件（或样品），用于抽取实验室样品的包装件（或样品）总和。,GB/T 4146.3-2011,2.2.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT046,生产批,生产批次|production batch|production lot,原辅纤维、工艺条件及产品规格相同，一定时间内连续生产的产品。,GB/T 4146.3-2011,2.2.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT047,检验批,检查批|inspection lot,为检验生产批产品质量的特性和稳定性，采用周期性或根据生产情况确定的产品。,GB/T 4146.3-2011,2.2.5,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT048,实验室样品,实验室样|lab sample|laboratory sample,按规定取自批样的产品单元或部分纤维，作为试验用试样的来源。,GB/T 4146.3-2011,2.2.6,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT049,试样,test specimen|test sample,取自实验室样品用以进行试验的部分。,GB/T 4146.3-2011,2.2.7,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT050,名义线密度,公称线密度|nominal linear density,在销售文件（合同、发货单等）中提及的线密度。,GB/T 4146.3-2011,2.3.2,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT051,线密度偏差率,线密度偏差|linear density deviation,化学纤维实测线密度与名义线密度之差对名义线密度的百分率。,GB/T 4146.3-2011,2.3.3,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT052,特[克斯],特克斯|tex|dtex|分特,表示线密度的一种单位，为每千米纤维所具有的质量克数。常用单位tex或dtex，1tex=10dtex。,GB/T 4146.3-2011,2.3.4,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT053,名义长度,公称长度|nominal length,在销售文件（合同、发货单等）中提及的纤维长度。,GB/T 4146.3-2011,2.4.1,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT054,长度偏差率,长度偏差|length deviation,化学短纤维实测长度与名义长度之差对名义长度的百分率。,GB/T 4146.3-2011,2.4.2,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT055,含水率,moisture content|water content,按规定方法测定的纺织纤维中任何形态水的质量对被测含湿纤维的质量百分率。,GB/T 4146.3-2011,2.11.1,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT056,标准回潮率,标准回潮|standard moisture regain,纺织纤维预调吸湿后，在标准大气中达到吸湿平衡时的回潮率。,GB/T 4146.3-2011,2.11.3,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT057,商业回潮率,商业回潮|commercial moisture regain|贸易回潮率,为计算纺织纤维的商业质量而约定的回潮率。,GB/T 4146.3-2011,2.11.5,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT058,净重质量,净重|net mass|net weight,毛重质量和相应皮重质量之差。,GB/T 4146.3-2011,2.11.9,9,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=EB6397B98B5C398B5A600963F82E1DB7\r\nT059,纤度,旦尼尔|denier|旦数,丝条粗细的程度。,GB/T 32014-2015,2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT060,名义纤度,公称纤度|nominal fineness,丝条粗细的标称值。,GB/T 32014-2015,2.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT061,平均纤度,average fineness|平均细度,纤度测量值的平均值。,GB/T 32014-2015,2.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT062,纤度偏差,fineness deviation|纤度均方差,纤度测量值的均方差，表示纤度分布离散程度。,GB/T 32014-2015,2.5,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT063,变异系数,CV|CV值|coefficient of variation,测量值的标准偏差与测量值的平均值之比的百分率。用于表征测量结果的离散程度。,GB/T 32014-2015,2.1,2,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT064,茸毛,毛羽|hairiness,丝素主干上分裂出来的微细纤维。,GB/T 32014-2015,2.26,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT065,断裂力,断裂负荷|breaking force,在规定条件下进行的拉伸试验过程中，试样至断开时记录的最大的力。,GB/T 32014-2015,2.29,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT066,断裂强力,强力|breaking strength,以断裂力表示的强力。,GB/T 32014-2015,2.3,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT067,平均断裂强力,平均强力|average breaking strength,断裂强力测量值的平均值。,GB/T 32014-2015,2.31,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT068,断裂长度,breaking length,以断裂强力值作为重力折算出的丝条长度。,GB/T 32014-2015,2.32,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT069,断裂伸长率,伸长率|断裂伸长|elongation at break,在断裂力作用下试样产生的伸长率。,GB/T 32014-2015,2.34,3,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT070,断裂强力变异系数,强力CV|强力变异系数|strength CV,强力变异系数。断裂强力测量值的标准偏差或均方差与平均值之比的百分率。,GB/T 32014-2015,2.35,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT071,捻回,捻数|twist turn,丝线绕其轴心旋转360°即为一个捻回。,GB/T 32014-2015,2.37,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT072,捻向,twist direction|加捻方向,组成丝线的单元绕丝线轴向旋转形成的螺旋线的方向。,GB/T 32014-2015,2.39,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT073,包缠度,包覆度|wrapping degree,丝线以螺旋状包缠于芯丝表面的疏密程度。,GB/T 32014-2015,2.46,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT074,含胶率,丝胶含量|sericin content|gum content,蚕丝中丝胶含量的百分率。,GB/T 32014-2015,2.49,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT075,练减率,练耗|脱胶率|degumming loss,蚕丝产品中脱去丝胶、油脂、杂质等可溶性物质所占百分比。,GB/T 32014-2015,2.5,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT076,糙疵,slub|silk defect,丝条部分膨大造成的疵点。,GB/T 32014-2015,2.52,4,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=5FFC3E4B4402ED46F006D0653337035D\r\nT077,炭化毛,碳化毛|carbonized wool|carbonised wool,经硫酸等化学处理使植物性杂质脆化并被去除后的毛纤维。,GB/T 5706-2018,2.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT078,精梳短毛,精梳落毛|落毛|noil,经精梳机梳理下来的短毛。,GB/T 5706-2018,2.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT079,回毛,软回丝|回丝|wool waste,毛纺织生产过程中产生的毛条头、粗纱头、风筒毛、地脚毛等软回丝，可作为纺织原料使用的毛纤维。,GB/T 5706-2018,2.5,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT080,再用毛,硬回丝|reprocessed wool|reused wool,毛纺织生产过程中产生的纱线头等硬回丝或毛纺织制品加工过程中的下脚料，经开松等加工后，可作为纺织原料使用的毛纤维。,GB/T 5706-2018,2.6,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT081,防缩毛,防缩羊毛|shrink-resistant wool|shrinkproof wool,经氯化等化学或其他方法处理，部分去除纤维鳞片或改变纤维鳞片结构，表面被树脂均匀包覆并具有抗毡化性能的羊毛纤维。,GB/T 5706-2018,2.8,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT082,染色毛,染色羊毛|dyed wool,采用散纤维染色工艺染色的洗净毛、分梳毛及分梳绒。,GB/T 5706-2018,2.9,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT083,分梳绒,dehaired wool|dehaired cashmere,经或不经洗涤后，通过分梳加工，去除了粗毛后的特种动物毛纤维。,GB/T 5706-2018,2.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=A6DD96BC6307363A2D82EB39EB9DCD4B\r\nT084,回用棉,废棉|再用棉|cotton waste|recycled cotton,棉纺加工过程中产生的各种废棉。,GB/T 5705-2018,1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=FC38089C37F900D97864E168900F6A2C\r\nT085,半制品,半成品|intermediate product,从清花到细纱各道工序的产品，包括棉卷、棉条、粗纱和细纱等。,GB/T 5705-2018,1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=FC38089C37F900D97864E168900F6A2C\r\nT086,精干绵,degummed silk|精练绵|精干棉|精练棉,绢纺原料精练后，经过水洗、脱水，烘干制成洁净、蓬松、柔软、干燥适宜的半制品。,GB/T 32015-2015,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=57363176B0FDD660F6188F3D6E6D9D37\r\nT087,色发,colored hair|dyed hair,经处理使发丝形成不同颜色的人发或人造发。,GB/T 33731-2017,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=E63F12CF6F3E29CA26BF1A193DE9A7F4\r\nT088,续燃时间,afterflame time|after-flame time,在规定的试验条件下，移开（点）火源后材料持续有焰燃烧的时间，单位为秒。,GB/T 33731-2017,3.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=E63F12CF6F3E29CA26BF1A193DE9A7F4\r\nT089,损毁长度,炭化长度|char length|damaged length,规定试验条件下，在规定方向上材料损毁部分的最大长度，单位为厘米。,GB/T 33731-2017,3.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=E63F12CF6F3E29CA26BF1A193DE9A7F4\r\nT090,洗涤,水洗|laundering|washing,使用洗涤设备、洗涤剂或有机溶剂，对已使用过的捐赠用纺织品，按照不同的洗涤工艺要求进行清洁的程序。,GB/T 38418-2019,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=760C5C8D0FA5527B027FC9F1E19A7AEB\r\nT091,专业消毒,professional disinfection|disinfection,对已使用过的捐赠用纺织品和非批量捐赠的未使用过的纺织产品，采用物理或化学方法，杀灭或清除有害病原微生物的处理程序。,GB/T 38418-2019,3.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=760C5C8D0FA5527B027FC9F1E19A7AEB\r\nT092,儿童服装,童装|children clothing|childrenswear,设计、生产或销售给14岁以下儿童的服装。,GB/T 23155-2008,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=338D091C18A5103DA86BF1394F2CC623\r\nT093,低龄儿童,幼儿|young children,从出生到7岁（年龄<7岁）的所有儿童。,GB/T 23155-2008,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=338D091C18A5103DA86BF1394F2CC623\r\nT094,大龄儿童,学龄儿童|older children|school-age children,7岁到14岁（7岁≤年龄<14岁）的所有儿童。,GB/T 23155-2008,3.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=338D091C18A5103DA86BF1394F2CC623\r\nT095,纱线直径,yarn diameter|纱直径,纱线外轮廓所形成的投影上垂直于纱线的长度方向两点之间的直线距离。,GB/T 3292.2-2009,3.1,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=107E727CAB6DB46D449115771AC07C90\r\nT096,直径变异系数,直径CV|diameter CV,在总测试长度内，纱线直径的标准差与平均直径之比的百分数。,GB/T 3292.2-2009,3.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=107E727CAB6DB46D449115771AC07C90\r\nT097,籽屑棉结,籽屑|seed coat nep|SCN,带有棉纤维的棉籽碎片。,GB/T 35931-2018,3.2,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=B8AB46BFDF3C359EDC698406CAF673C3\r\nT098,跨距长度,跨距|span length,纤维照影仪长度曲线图中，跨越纤维相对根数百分率纤维的长度，纤维握持线处纤维相对根数为100%。,GB/T 35931-2018,3.3,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=B8AB46BFDF3C359EDC698406CAF673C3\r\nT099,有效长度,有效纤维长度|effective length,通过纤维长度排列图（拜氏图），用几何方法得到的有效长度。,GB/T 35931-2018,3.4,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=B8AB46BFDF3C359EDC698406CAF673C3\r\nT100,短纤维率,短纤率|短绒率|short fiber content|SFC,棉纤维中短于一定长度界限的纤维质量（或根数）占纤维总质量（或根数）的百分率。,GB/T 35931-2018,3.5,1,https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=B8AB46BFDF3C359EDC698406CAF673C3\r\n"</script>
 <script>
+
+/* Shared local settings (history/favorites caps) — local only, never touches QA. */
+window.K01Settings = (function () {
+  var KEY = 'k01_settings_v1';
+  var DEF = { historyMax: 50, favMax: 30 };
+  function clamp(v, min, max, d) {
+    var n = parseInt(v, 10);
+    return isFinite(n) ? Math.max(min, Math.min(max, n)) : d;
+  }
+  function read() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { o = {}; }
+    return {
+      historyMax: clamp(o.historyMax, 50, 500, DEF.historyMax),
+      favMax: clamp(o.favMax, 10, 100, DEF.favMax)
+    };
+  }
+  function set(patch) {
+    var s = read();
+    if (patch.historyMax !== undefined) s.historyMax = clamp(patch.historyMax, 50, 500, DEF.historyMax);
+    if (patch.favMax !== undefined) s.favMax = clamp(patch.favMax, 10, 100, DEF.favMax);
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
+    return s;
+  }
+  return { read: read, set: set };
+})();
 // Keep AI text readable without interpreting generated content as HTML.
 function formatK01Answer(container, text) {
   var fragment = document.createDocumentFragment();
@@ -869,7 +903,7 @@ function formatK01Answer(container, text) {
   };
 
   var el = {};
-  ['libPill','libText','authPill','authText','loginBtn','logoutBtn','configBanner',
+  ['libPill','libText','authPill','authText','loginBtn','configBanner',
    'csvInput','fileHint','clearBtn','questionInput','askBtn','stopBtn','askHint',
    'answerBox','answerMeta','basisList','basisMeta','toast','modalMask','modalDesc',
    'modalCancel','modalConfirm','modalTitle',
@@ -897,9 +931,10 @@ function formatK01Answer(container, text) {
     var user = state.session && state.session.user;
     var who = user && (user.email || user.name);
     el.authText.textContent = signedIn ? ('已登录' + (who ? '：' + who : '')) : '未登录';
+    var accNode = document.getElementById('accountStatus');
+    if (accNode) accNode.textContent = signedIn ? ('当前账号：' + (who || '已登录')) : '当前未登录，点击「切换账号」登录。';
     el.authPill.classList.toggle('ok', signedIn);
     el.loginBtn.style.display = signedIn ? 'none' : '';
-    el.logoutBtn.style.display = signedIn ? '' : 'none';
   }
 
   function renderLibrary() {
@@ -1813,6 +1848,223 @@ function formatK01Answer(container, text) {
     el.answerMeta.textContent = missing ? '部分依据待确认' : (evidence.length === 1 ? '同一条款' : '两项依据');
   }
 
+  /* ---------- favorites: 仅存本机浏览器，不写 CSV / 云端 ---------- */
+  var FAV_STORE_KEY = 'k01_favorites_v1';
+  var favItems = [];
+  var favRegistry = {};
+
+  function favRecordKey(r) {
+    if (!r) return '';
+    return String(r.record_id || r.id || r.term || '');
+  }
+  function favEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function favNormalizeAliases(value) {
+    var al = value || [];
+    if (!Array.isArray(al)) al = String(al).split(/[|]/);
+    return al.filter(function (x) { return String(x || '').trim(); });
+  }
+  function favLoad() {
+    var arr = null;
+    try { arr = JSON.parse(localStorage.getItem(FAV_STORE_KEY) || '[]'); } catch (e) { arr = null; }
+    favItems = Array.isArray(arr)
+      ? arr.filter(function (x) { return x && String(x.term || '').trim(); }).map(function (x) {
+          return {
+            record_id: x.record_id || x.id || String(x.term),
+            id: x.id || x.record_id || String(x.term),
+            term: String(x.term),
+            aliases: favNormalizeAliases(x.aliases),
+            definition: String(x.definition || ''),
+            standard_no: String(x.standard_no || ''),
+            clause_no: String(x.clause_no || ''),
+            page_no: String(x.page_no || ''),
+            official_url: String(x.official_url || ''),
+            source: x.source === 'clause' ? 'clause' : 'term',
+            ts: Number(x.ts || 0)
+          };
+        })
+      : [];
+  }
+  function favSave() {
+    try { localStorage.setItem(FAV_STORE_KEY, JSON.stringify(favItems)); } catch (e) { /* ignore */ }
+  }
+  function favHas(key) {
+    key = String(key || '');
+    return favItems.some(function (x) { return favRecordKey(x) === key; });
+  }
+  function favRemember(record) {
+    var key = favRecordKey(record);
+    if (!key) return '';
+    favRegistry[key] = record;
+    return key;
+  }
+  function favSyncButton(btn, key) {
+    var on = favHas(key);
+    btn.className = 'fav-btn' + (on ? ' on' : '');
+    btn.textContent = on ? '\u2605' : '\u2606';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var label = on ? '取消收藏' : '收藏该术语';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+  function favButtonHtml(record, source) {
+    var key = favRemember(record);
+    if (!key) return '';
+    var on = favHas(key);
+    var label = on ? '取消收藏' : '收藏该术语';
+    return '<button class="fav-btn' + (on ? ' on' : '') + '" type="button"' +
+      ' data-fav-key="' + favEsc(key) + '" data-fav-source="' + favEsc(source || 'term') + '"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + label + '" title="' + label + '">' +
+      (on ? '\u2605' : '\u2606') + '</button>';
+  }
+  function favButtonDom(record, source) {
+    var key = favRemember(record);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    if (!key) { btn.style.display = 'none'; return btn; }
+    btn.setAttribute('data-fav-key', key);
+    btn.setAttribute('data-fav-source', source || 'term');
+    favSyncButton(btn, key);
+    return btn;
+  }
+  function favSyncAll(key) {
+    var nodes = document.querySelectorAll('[data-fav-key]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].getAttribute('data-fav-key') === String(key)) favSyncButton(nodes[i], key);
+    }
+  }
+  function favUpdateBadges() {
+    var badges = document.querySelectorAll('[data-fav-count]');
+    for (var i = 0; i < badges.length; i++) {
+      badges[i].textContent = favItems.length ? String(favItems.length) : '';
+    }
+  }
+  function favAdd(record, source) {
+    var key = favRecordKey(record);
+    if (!key || favHas(key)) return;
+    var favMax = window.K01Settings ? window.K01Settings.read().favMax : 30;
+    if (favItems.length >= favMax) favItems = favItems.slice(0, favMax - 1);
+    favItems.unshift({
+      record_id: record.record_id || record.id || key,
+      id: record.id || record.record_id || key,
+      term: String(record.term || ''),
+      aliases: favNormalizeAliases(record.aliases),
+      definition: String(record.definition || ''),
+      standard_no: String(record.standard_no || ''),
+      clause_no: String(record.clause_no || ''),
+      page_no: String(record.page_no || ''),
+      official_url: String(record.official_url || ''),
+      source: source === 'clause' ? 'clause' : 'term',
+      ts: Date.now()
+    });
+    favSave();
+    favUpdateBadges();
+  }
+  function favRemove(key) {
+    key = String(key || '');
+    favItems = favItems.filter(function (x) { return favRecordKey(x) !== key; });
+    favSave();
+    favUpdateBadges();
+  }
+  function favRender() {
+    var box = document.getElementById('favList');
+    if (!box) return;
+    favLoad();
+    favUpdateBadges();
+    var meta = document.getElementById('favMeta');
+    if (!favItems.length) {
+      box.innerHTML = '<div class="empty-note">还没有收藏。到「术语库」清单或条款依据卡片上点击 \u2606 即可收藏。</div>';
+      if (meta) meta.textContent = '当前没有收藏的术语';
+      return;
+    }
+    if (meta) meta.textContent = '共 ' + favItems.length + ' 条 · 仅保存在当前浏览器';
+    box.innerHTML = favItems.map(function (it) {
+      var aliases = it.aliases.join(' / ');
+      var sourceText = it.source === 'clause' ? '条款依据' : '术语清单';
+      return '<div class="term-row">' +
+        '<div><button class="term-link" type="button" data-term-query="' + favEsc(it.term) + '">' + favEsc(it.term) + '</button>' +
+          favButtonHtml(it, it.source) +
+          '<small>' + favEsc(it.record_id || it.id) + (aliases ? ' \u00b7 简称：' + favEsc(aliases) : '') + '</small>' +
+          '<small>来源：' + sourceText + '</small></div>' +
+        '<div class="tr-def">' + favEsc(it.definition || '\u2014') + '</div>' +
+        '<div class="tr-meta"><div>' + favEsc(it.standard_no || '\u2014') + '</div>' +
+          '<div>条款 ' + favEsc(it.clause_no || '\u2014') + ' \u00b7 页 ' + favEsc(it.page_no || '\u2014') + '</div></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('[data-fav-key]') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var key = btn.getAttribute('data-fav-key');
+    if (!key) return;
+    if (favHas(key)) {
+      favRemove(key);
+    } else {
+      var record = favRegistry[key] || null;
+      if (!record) {
+        var found = favItems.filter(function (x) { return favRecordKey(x) === key; });
+        record = found.length ? found[0] : null;
+      }
+      if (!record) return;
+      favAdd(record, btn.getAttribute('data-fav-source'));
+    }
+    favSyncAll(key);
+    favRender();
+  });
+
+  var favClearArmed = false;
+  var favClearTimer = null;
+  function favResetClear() {
+    favClearArmed = false;
+    clearTimeout(favClearTimer);
+    var b = document.getElementById('pageFavClear');
+    if (b) b.textContent = '清空收藏';
+  }
+  function favInitClear() {
+    var b = document.getElementById('pageFavClear');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      if (!favClearArmed) {
+        if (!favItems.length) return;
+        favClearArmed = true;
+        b.textContent = '确认清空？';
+        clearTimeout(favClearTimer);
+        favClearTimer = setTimeout(favResetClear, 4000);
+        return;
+      }
+      favItems = [];
+      favSave();
+      favUpdateBadges();
+      favResetClear();
+      var nodes = document.querySelectorAll('[data-fav-key]');
+      for (var i = 0; i < nodes.length; i++) favSyncButton(nodes[i], nodes[i].getAttribute('data-fav-key'));
+      favRender();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', favInitClear);
+  else favInitClear();
+  favLoad();
+  favUpdateBadges();
+  window.K01Favorites = {
+    all: function () { favLoad(); return favItems.slice(); },
+    count: function () { return favItems.length; },
+    render: favRender,
+    has: favHas,
+    key: favRecordKey,
+    buttonHtml: favButtonHtml,
+    trim: function (n) {
+      favLoad();
+      if (favItems.length > n) { favItems = favItems.slice(0, n); favSave(); }
+      favUpdateBadges(); favRender();
+    }
+  };
+
   function renderBasis(records) {
     el.basisList.replaceChildren();
     el.basisMeta.textContent = records.length ? ('命中 ' + records.length + ' 条') : '';
@@ -1838,6 +2090,7 @@ function formatK01Answer(container, text) {
       term.className = 'basis-term';
       term.textContent = record.term;
       title.appendChild(idx); title.appendChild(term);
+      title.appendChild(favButtonDom(record, 'clause'));
       var idChip = document.createElement('span');
       idChip.className = 'basis-id';
       idChip.textContent = 'ID ' + recordKey(record);
@@ -2217,7 +2470,6 @@ function formatK01Answer(container, text) {
     }
   });
   el.loginBtn.addEventListener('click', openAuthModal);
-  el.logoutBtn.addEventListener('click', signOut);
   el.authForm.addEventListener('submit', submitEmailOtp);
   el.authSend.addEventListener('click', sendEmailCode);
   el.authEmail.addEventListener('input', function () {
@@ -2289,7 +2541,7 @@ function formatK01Answer(container, text) {
   if (localCorpus && state.terms.length) {
     el.authText.textContent = '本地预览';
     el.loginBtn.hidden = true;
-    document.getElementById('importTermsBtn').hidden = true;
+    var ib = document.getElementById('importTermsBtn'); if (ib) ib.hidden = true;
   } else {
     renderEmpty();
     restoreAuth();
@@ -2297,6 +2549,17 @@ function formatK01Answer(container, text) {
 
   // Read-only bridge for the four-page UI: lets the terms page render a live list
   // without duplicating the cloud dataset or touching the original QA logic.
+  var swBtn = document.getElementById('accountSwitchBtn');
+  if (swBtn) swBtn.addEventListener('click', async function () {
+    if (state.session) await signOut();
+    openAuthModal();
+  });
+  var loBtn = document.getElementById('accountLogoutBtn');
+  if (loBtn) loBtn.addEventListener('click', function () {
+    if (!state.session) { toast('当前未登录。'); return; }
+    signOut();
+  });
+
   window.K01Terms = { get: function () { return state.terms.slice(); } };
 })();
 </script>
@@ -2334,7 +2597,7 @@ function formatK01Answer(container, text) {
     toast: $('toast')
   };
 
-  var PAGES = ['global', 'terms', 'history', 'guide'];
+  var PAGES = ['global', 'terms', 'history', 'favorites', 'settings'];
 
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -2473,6 +2736,7 @@ function formatK01Answer(container, text) {
         return [t.record_id, t.id, t.term, t.definition, t.standard_no,
           t.clause_no, t.page_no, (t.aliases || []).join('/')].join('~');
       }).join('||');
+    renderKey += '|fav:' + visible.map(function (t) { return window.K01Favorites.has(window.K01Favorites.key(t)) ? '1' : '0'; }).join('');
     if (renderKey === lastTermListKey) return;
     lastTermListKey = renderKey;
 
@@ -2484,7 +2748,7 @@ function formatK01Answer(container, text) {
       var aliases = (t.aliases || []).join(' / ');
       return '<div class="term-row">' +
         '<div><button class="term-link" type="button" data-term-query="' + escapeHtml(t.term) + '">' +
-          escapeHtml(t.term) + '</button>' +
+          escapeHtml(t.term) + '</button>' + window.K01Favorites.buttonHtml(t, 'term') +
           (t.record_id || aliases ? '<small>' + escapeHtml(t.record_id) +
             (t.record_id && aliases ? ' · ' : '') +
             (aliases ? ('简称：' + escapeHtml(aliases)) : '') + '</small>' : '') + '</div>' +
@@ -2554,6 +2818,7 @@ function formatK01Answer(container, text) {
 
   function normalizePage(name) {
     if (name === 'kb') return 'terms';
+    if (name === 'guide') return 'favorites';
     return PAGES.indexOf(name) >= 0 ? name : 'global';
   }
 
@@ -2592,12 +2857,12 @@ function formatK01Answer(container, text) {
       else button.removeAttribute('aria-current');
     });
     if (page === 'terms') renderTermList();
+    if (page === 'favorites') window.K01Favorites.render();
     try { history.replaceState(null, '', '#' + page); } catch (e) { /* ignore */ }
     var anchor = opts && opts.anchor;
     if (anchor === 'wiki-config') {
-      revealWiki();
-      el.wikiSettings.open = true;
-      showSection('wikiSettings', 'wikiBackend');
+      if (window.K01SettingsUI) window.K01SettingsUI.openBackend();
+      else if (el.wikiSettings) el.wikiSettings.open = true;
     } else if (anchor === 'wiki-answer') {
       revealWiki();
       showSection('wikiResult');
@@ -2628,11 +2893,7 @@ function formatK01Answer(container, text) {
     button.addEventListener('click', function () { selectSearchMode(button.dataset.searchMode); });
   });
   $('browseTermsBtn').addEventListener('click', function () { showSection('termListSection', 'termListFilter'); });
-  $('importTermsBtn').addEventListener('click', function (event) {
-    var dock = $('importDock');
-    dock.hidden = !dock.hidden;
-    event.currentTarget.setAttribute('aria-expanded', String(!dock.hidden));
-  });
+  /* manage-corpus entry moved to settings page; importDock stays visible there */
   $('termList').addEventListener('click', function (event) {
     var button = event.target.closest('[data-term-query]');
     if (button) routeSearch('kb', button.dataset.termQuery);
@@ -2650,8 +2911,8 @@ function formatK01Answer(container, text) {
   }
   if (location.hash) followHash();
   window.addEventListener('hashchange', followHash);
-  el.gcConfigBtn.addEventListener('click', function () {
-    switchView('global', { anchor: 'wiki-config' });
+  if (el.gcConfigBtn) el.gcConfigBtn.addEventListener('click', function () {
+    switchView('settings', { anchor: 'wiki-config' });
   });
 
   /* ---------- config (local only) ---------- */
@@ -2981,7 +3242,7 @@ function formatK01Answer(container, text) {
     if (window.K01History) window.K01History.add(q, 'wiki');
     var cfg = loadCfg();
     if (!backendReady(cfg)) {
-      switchView('global', { anchor: 'wiki-config' });
+      switchView('settings', { anchor: 'wiki-config' });
       setWikiAnswer('尚未配置 DeepSeek API Key。请在上方把检索后端切换为「内置 AI」（无需密钥，立即可用），或填写自己的 DeepSeek Key 后保存——配置一次全站共用。', true);
       return;
     }
@@ -3261,7 +3522,7 @@ function formatK01Answer(container, text) {
 (function () {
   'use strict';
   var KEY = 'k01_search_history_v1';
-  var MAX = 50;
+  function getMax() { return window.K01Settings ? window.K01Settings.read().historyMax : 50; }
   var list = [];
   var pageListEl = document.getElementById('pageHistoryList');
   var pageClearBtn = document.getElementById('pageHistoryClear');
@@ -3274,7 +3535,7 @@ function formatK01Answer(container, text) {
     var arr;
     try { arr = safeParse(localStorage.getItem(KEY)); } catch (e) { arr = null; }
     list = Array.isArray(arr)
-      ? arr.filter(function (x) { return x && typeof x.q === 'string' && x.q.trim(); }).slice(0, MAX)
+      ? arr.filter(function (x) { return x && typeof x.q === 'string' && x.q.trim(); }).slice(0, getMax())
       : [];
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* ignore */ } }
@@ -3305,7 +3566,7 @@ function formatK01Answer(container, text) {
     var m = mode === 'kb' ? 'kb' : 'wiki';
     list = list.filter(function (x) { return !(x.q === text && x.mode === m); });
     list.unshift({ id: 'h' + Date.now() + Math.random().toString(36).slice(2, 7), q: text, mode: m, at: Date.now() });
-    if (list.length > MAX) list = list.slice(0, MAX);
+    if (list.length > getMax()) list = list.slice(0, getMax());
     save();
     notify();
   }
@@ -3371,9 +3632,52 @@ function formatK01Answer(container, text) {
 
   window.K01History = {
     add: add,
-    count: function () { return list.length; }
+    count: function () { return list.length; },
+    setMax: function (n) { if (list.length > n) list = list.slice(0, n); save(); notify(); }
   };
   load(); notify();
+})();
+</script>
+
+
+<script>
+/* Settings page UI: caps + backend shortcut. Local only. */
+(function () {
+  function q(id) { return document.getElementById(id); }
+  function refresh() {
+    var s = window.K01Settings ? window.K01Settings.read() : { historyMax: 50, favMax: 30 };
+    var hi = q('historyMaxInput'), fi = q('favMaxInput');
+    if (hi && document.activeElement !== hi) hi.value = s.historyMax;
+    if (fi && document.activeElement !== fi) fi.value = s.favMax;
+    var hm = q('historyMaxMeta'), fm = q('favMaxMeta');
+    if (hm) hm.textContent = '当前上限 ' + s.historyMax + ' 条（可设 50–500）。保存后即刻生效。';
+    if (fm) fm.textContent = '当前上限 ' + s.favMax + ' 条（可设 10–100）。超出时移除最早收藏。';
+  }
+  function saveHistory() {
+    var v = parseInt((q('historyMaxInput') || {}).value, 10);
+    var s = window.K01Settings.set({ historyMax: v });
+    if (window.K01History && window.K01History.setMax) window.K01History.setMax(s.historyMax);
+    refresh();
+  }
+  function saveFav() {
+    var v = parseInt((q('favMaxInput') || {}).value, 10);
+    var s = window.K01Settings.set({ favMax: v });
+    if (window.K01Favorites && window.K01Favorites.trim) window.K01Favorites.trim(s.favMax);
+    refresh();
+  }
+  var hb = q('historyMaxSave'), fb = q('favMaxSave');
+  if (hb) hb.addEventListener('click', saveHistory);
+  if (fb) fb.addEventListener('click', saveFav);
+  window.K01SettingsUI = {
+    refresh: refresh,
+    openBackend: function () {
+      var d = q('wikiSettings'); if (!d) return;
+      d.open = true;
+      d.scrollIntoView({ block: 'start' });
+      var b = q('wikiBackend'); if (b) setTimeout(function () { b.focus({ preventScroll: true }); }, 0);
+    }
+  };
+  refresh();
 })();
 </script>
 
