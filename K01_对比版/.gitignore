@@ -1,0 +1,12 @@
+.workbuddy/
+.tmp_test/
+*.bin
+.ppt_materials/
+.tmp_ppt/
+.slidep/
+*.log
+~$*
+output/
+.tmp_upload.cnf
+.tmp_jscheck/
+.tmp_fn_test.js
