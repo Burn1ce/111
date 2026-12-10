@@ -332,6 +332,43 @@
     font-size: 13px; letter-spacing: .5px;
   }
 
+  /* ---------- unverified / functional-claim results ---------- */
+  .basis-level {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .5px; white-space: nowrap;
+    color: var(--ink); background: var(--yellow); padding: 2px 7px; border: 1px solid var(--ink-2);
+  }
+  .basis-level[data-level="行业标准"] { background: var(--cyan); color: #fff; }
+  .basis-level[data-level="团体标准"] { background: #dfe5e8; }
+  .basis-level[data-level="企业标准"], .basis-level[data-level="未标注"] { background: #e9eae3; color: var(--muted); }
+  .miss-box { font-size: 13px; line-height: 1.7; }
+  .miss-title { font-weight: 700; font-size: 14px; color: var(--ink); border-left: 4px solid var(--amber); padding-left: 10px; margin-bottom: 8px; }
+  .miss-lead { color: var(--muted); margin: 0 0 10px; }
+  .miss-h { font-weight: 700; font-size: 11.5px; letter-spacing: 1.2px; color: var(--ink-2); margin: 13px 0 5px; }
+  .miss-list { margin: 0; padding-left: 20px; color: var(--ink-3); }
+  .miss-list li { margin: 3px 0; }
+  .verify-card {
+    border: 1px solid var(--line); background: #fff; padding: 14px 16px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+  .verify-card h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .verify-card p { margin: 0 0 11px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .verify-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .verify-item { border: 1px dashed var(--line); padding: 9px 11px; font-size: 12px; min-width: 0; }
+  .verify-item b { display: block; font-size: 12.5px; color: var(--ink); margin-bottom: 3px; }
+  .verify-item span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; line-height: 1.5; }
+  .fn-warn {
+    background: repeating-linear-gradient(135deg, #fff4d6 0 10px, #ffefc4 10px 20px);
+    border: 1px solid var(--amber); padding: 10px 12px; font-size: 12.5px;
+    color: #6b4a08; margin-bottom: 13px; line-height: 1.6;
+  }
+  .fn-claim { font-size: 13.5px; font-weight: 700; color: var(--ink); margin: 12px 0 7px; }
+  .fn-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .fn-table th, .fn-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  .fn-table th { background: var(--ink-2); color: #f3f3ec; font-weight: 700; }
+  .fn-table tr:nth-child(even) td { background: #f6f7f2; }
+  .fn-pending { color: #8a5a12; }
+  @media (max-width: 720px) { .verify-grid { grid-template-columns: 1fr; } }
+
   /* ---------- notices / source card ---------- */
   .notice {
     display: flex; gap: 10px; align-items: flex-start; padding: 11px 15px; margin-bottom: 16px;
@@ -961,12 +998,14 @@
           <details class="faq"><summary>为什么条款检索和百科检索要分开？</summary><div>条款检索只允许依据 CSV 中的术语记录作答，标准号、条款号、页码都可追溯；百科检索使用 AI 生成通用知识，两者数据通道完全隔离，避免把模型生成内容误当成标准条款。</div></details>
           <details class="faq"><summary>DeepSeek API Key 保存在哪里？</summary><div>只保存在当前浏览器的 localStorage，不会上传项目资产。本地预览环境下，DeepSeek 请求经 127.0.0.1:8787 本机代理转发；如需使用自己的 Key，请确保代理已启动。</div></details>
           <details class="faq"><summary>成员为什么需要正式发布链接？</summary><div>项目资产中的静态 HTML 预览域名与云服务允许的 Origin 不一致，会导致术语库读取失败。请使用已发布的正式链接访问，链接不变，后续改版重新发布即可。</div></details>
-          <details class="faq"><summary>查不到条款时显示什么？</summary><div>会显示“当前知识库未找到可核验的条款”，不会编造依据。可先到术语库确认语料是否已导入，或换用百科通道获取背景知识。</div></details>
+          <details class="faq"><summary>查不到条款时显示什么？</summary><div>答案区会分三段说明：先明确「本库未收录该词条」（这是语料范围问题，不代表该织物没有标准），再列出可能原因（尚未导入 / 市场俗称 / 标准在立项报批 / 仅有团标企标），最后给出建议下一步与官方标准查证入口。系统不会为此编造标准号、条款号或页码。</div></details>
+          <details class="faq"><summary>搜索「凉感面料」「抗菌面料」这类新叫法会怎样？</summary><div>这类名称多为市场俗称，没有对应的术语标准，但往往有对应的检测方法标准。系统会查内置的「功能声称映射表」，给出如 GB/T 35263-2017（凉感）、GB/T 20944 系列（抗菌）等可核验依据，并明确标注「这是功能检测依据，不是该名称的术语定义」。该映射独立于 CSV 术语库，不写数据库、不参与模型生成答案。对暂无统一国标的概念（可降解、石墨烯、相变调温等）会如实说明并引导到官方平台核验。</div></details>
+          <details class="faq"><summary>依据卡片上的等级标签是什么意思？</summary><div>按标准号前缀标注证据等级：GB/T 为国家标准、FZ/T 为行业标准、T/ 为团体标准、Q/ 为企业标准。等级只作提示，标准可能已被替代或废止，引用前请在官方平台确认现行状态。</div></details>
           <details class="faq"><summary>历史记录会同步给其他成员吗？</summary><div>不会。历史仅保存在本机浏览器，按“问题 + 通道”去重，最多 50 条；清空需要二次确认。</div></details>
         </div>
       </section>
     </div>
-    <div class="notice"><div><b>数据边界。</b>条款数据的标准号、条款号、页码与官方链接均来自导入的 CSV；百科回答来自外部模型，仅供理解参考，不作为条款依据。</div></div>
+    <div class="notice"><div><b>数据边界。</b>条款数据的标准号、条款号、页码与官方链接均来自导入的 CSV；功能声称映射表中的检测方法标准仅作查证提示，明确标注「非术语定义」，不写入术语库；百科回答来自外部模型，仅供理解参考，不作为条款依据。</div></div>
   </section>
 
   <footer>条款数据的标准号、条款号、页码与官方链接均来自导入的 CSV，不做本地编造 · 百科回答来自外部模型，与条款依据分离 · K01 / TEXTILE TERMS</footer>
@@ -1022,6 +1061,100 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
   var TABLE = 'textile_terms';
   var EMPTY_HINT = '等待导入术语库';
   var NO_CLAUSE = '当前知识库未找到可核验的条款';
+
+  /* ------------------------------------------------------------------
+     功能声称映射表（独立于 CSV 术语库）
+     · 不写入 textile_terms，不参与条款问答的模型生成，不进 CSV
+     · 仅用于「市场俗称 → 功能声称 → 检测方法标准」的可核验提示
+     · 标准号经全国标准信息公共服务平台核对；无统一国标者明确标注 pending
+     ------------------------------------------------------------------ */
+  var VERIFY_LINKS = [
+    { name: '全国标准信息公共服务平台', url: 'https://std.samr.gov.cn/',
+      desc: '国标 / 行标 / 地标 / 团标 / 企标统一检索，可查在研计划、征求意见稿与报批稿' },
+    { name: '国家标准全文公开系统', url: 'https://openstd.samr.gov.cn/',
+      desc: '现行国家标准全文在线阅读，已整合进统一平台，输入标准号即可查证' },
+    { name: '全国团体标准信息平台', url: 'https://www.ttbz.org.cn/',
+      desc: '团体标准自我声明公开查询，新型功能面料常先出 T/CNTAC 团标' },
+    { name: '企业标准信息公共服务平台', url: 'https://www.qybz.org.cn/',
+      desc: '企业标准 Q/ 自我声明公开查询，可查企业自行公开的产品标准' }
+  ];
+
+  var FUNCTION_MAP = [
+    { keys: ['凉感', '冰丝', '冷感', '接触凉感', '瞬间凉感', 'qmax'],
+      market: '凉感面料 / 冰丝 / 冷感面料', claim: '接触瞬间凉感性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 35263-2017', name: '纺织品 接触瞬间凉感性能的检测和评价', level: '国家标准' }
+      ] },
+    { keys: ['吸湿发热', '吸湿发热面料', '吸湿发热纤维', '自发热保暖'],
+      market: '吸湿发热 / 自发热保暖面料', claim: '吸湿发热性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 29866-2013', name: '纺织品 吸湿发热性能试验方法', level: '国家标准' }
+      ] },
+    { keys: ['远红外', '红外保健', '远红外面料'],
+      market: '远红外保健面料', claim: '远红外性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 30127-2013', name: '纺织品 远红外性能的检测和评价', level: '国家标准' }
+      ] },
+    { keys: ['防紫外线', '防晒', '抗紫外线', '抗uv', '防uv', 'upf'],
+      market: '防晒衣 / 防紫外线面料', claim: '防紫外线性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 18830-2009', name: '纺织品 防紫外线性能的评定', level: '国家标准' }
+      ] },
+    { keys: ['抗菌', '抑菌', '抗菌面料', '抑菌面料', '抗菌针织'],
+      market: '抗菌 / 抑菌面料', claim: '抗菌性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 20944.1-2007', name: '纺织品 抗菌性能的评价 第1部分：琼脂平皿扩散法', level: '国家标准' },
+        { no: 'GB/T 20944.2-2007', name: '纺织品 抗菌性能的评价 第2部分：吸收法', level: '国家标准' },
+        { no: 'GB/T 20944.3-2008', name: '纺织品 抗菌性能的评价 第3部分：振荡法', level: '国家标准' },
+        { no: 'FZ/T 73023-2006', name: '抗菌针织品', level: '行业标准' }
+      ] },
+    { keys: ['吸湿速干', '速干', '排汗', '吸湿排汗', '导湿'],
+      market: '吸湿速干 / 排汗面料', claim: '吸湿速干性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 21655.1-2023', name: '纺织品 吸湿速干性的评定 第1部分：单项组合试验法', level: '国家标准' },
+        { no: 'GB/T 21655.2-2019', name: '纺织品 吸湿速干性的评定 第2部分：动态水分传递法', level: '国家标准' }
+      ] },
+    { keys: ['抗静电', '防静电', '静电', '导电纤维'],
+      market: '抗静电 / 防静电面料', claim: '静电性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 12703 系列', name: '纺织品 静电性能的评定（分册较多，请按具体项目在平台核对现行分册）', level: '国家标准' }
+      ] },
+    { keys: ['负离子', '负离子面料'],
+      market: '负离子面料', claim: '负离子发生量', status: 'standard',
+      standards: [
+        { no: 'GB/T 30128-2013', name: '纺织品 负离子发生量的检测和评价', level: '国家标准' }
+      ] },
+    { keys: ['消臭', '除臭', '消臭面料'],
+      market: '消臭 / 除臭面料', claim: '消臭性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 33610.2-2017', name: '纺织品 消臭性能的测定 第2部分：检知管法', level: '国家标准' },
+        { no: 'GB/T 33610.3-2019', name: '纺织品 消臭性能的测定 第3部分：气相色谱法', level: '国家标准' }
+      ] },
+    { keys: ['防蚊', '驱蚊', '防蚊面料'],
+      market: '防蚊 / 驱蚊面料', claim: '防蚊性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 30126-2013', name: '纺织品 防蚊性能的检测和评价', level: '国家标准' }
+      ] },
+    { keys: ['防透视', '防透', '防走光'],
+      market: '防透视面料', claim: '防透视性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 42698-2023', name: '纺织品 防透视性能的检测和评价', level: '国家标准' }
+      ] },
+    { keys: ['可降解', '生物基', '聚乳酸', 'pla', '降解纤维'],
+      market: '可降解 / 生物基 / 聚乳酸面料', claim: '生物降解与生物基含量', status: 'pending',
+      standards: [],
+      note: '该类名称目前多为市场概念，暂无统一的术语国家标准；相关检测方法散见于团体标准与在研计划，请在官方平台核实最新状态后再引用。' },
+    { keys: ['石墨烯', '气凝胶', '相变', '调温', '智能调温'],
+      market: '石墨烯 / 气凝胶 / 相变调温面料', claim: '新材料与调温功能声称', status: 'pending',
+      standards: [],
+      note: '此类多为新材料或营销概念，国家标准体系尚在建立，目前以团体标准、企业标准或在研计划为主，暂无可核验的术语条款。' },
+    { keys: ['阻燃', '防火', '阻燃面料'],
+      market: '阻燃面料', claim: '阻燃性能', status: 'standard',
+      standards: [
+        { no: 'GB/T 5455-2014', name: '纺织品 燃烧性能 垂直方向损毁长度、阴燃和续燃时间的测定', level: '国家标准' },
+        { no: 'GB/T 17591-2025', name: '阻燃织物（2006 版已于 2025-09-01 废止，引用时请使用现行版本）', level: '国家标准' }
+      ] }
+  ];
 
   var cloud = null;
   var state = {
@@ -1345,6 +1478,36 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
 
   function recordKey(record) { return record.record_id || String(record.id); }
 
+  /* 依据标准号前缀判定证据等级；仅用于展示，不改动 CSV 或数据库 */
+  function evidenceLevel(standardNo) {
+    var s = String(standardNo || '').trim();
+    if (/^GB\//i.test(s)) return '国家标准';
+    if (/^FZ\//i.test(s)) return '行业标准';
+    if (/^T\//i.test(s)) return '团体标准';
+    if (/^Q\//i.test(s)) return '企业标准';
+    return '未标注';
+  }
+
+  /* 市场俗称 → 功能声称匹配。只做字符串包含，结果仅用于提示，不进条款库 */
+  function matchFunctional(question) {
+    var q = cleanText(question);
+    var hits = [];
+    FUNCTION_MAP.forEach(function (entry) {
+      var best = 0;
+      entry.keys.forEach(function (key) {
+        var k = cleanText(key);
+        if (k.length >= 2 && q.indexOf(k) >= 0 && k.length > best) best = k.length;
+      });
+      if (best > 0) hits.push({ entry: entry, score: best });
+    });
+    hits.sort(function (a, b) { return b.score - a.score; });
+    var entries = hits.map(function (h) { return h.entry; });
+    // 命中「暂无统一国标」的新概念时，只返回该诚实结论，
+    // 避免把新材料错误关联到某个现行检测方法标准上
+    var pending = entries.filter(function (e) { return e.status === 'pending'; });
+    return pending.length ? pending : entries;
+  }
+
   function matchTerms(question, terms) {
     var q = cleanText(question);
     var scored = [];
@@ -1461,6 +1624,12 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
       idChip.className = 'basis-id';
       idChip.textContent = 'ID ' + recordKey(record);
       title.appendChild(idChip);
+      var lvl = document.createElement('span');
+      lvl.className = 'basis-level';
+      var lvlText = evidenceLevel(record.standard_no);
+      lvl.setAttribute('data-level', lvlText);
+      lvl.textContent = lvlText;
+      title.appendChild(lvl);
       if (record.aliases && record.aliases.length) {
         var alias = document.createElement('span');
         alias.className = 'basis-alias';
@@ -1508,6 +1677,144 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
       }
       el.basisList.appendChild(item);
     });
+  }
+
+  /* ---------- 官方标准查证入口卡片（方案 2） ---------- */
+  function buildVerifyCard() {
+    var card = document.createElement('div');
+    card.className = 'verify-card';
+    var h = document.createElement('h3');
+    h.textContent = '建议到官方平台核实现行标准状态';
+    card.appendChild(h);
+    var p = document.createElement('p');
+    p.textContent = '以下链接只用于查证，不作为条款依据。检索时请输入标准号或功能名称，并留意标准是否已被替代、废止或仍在立项阶段。';
+    card.appendChild(p);
+    var grid = document.createElement('div');
+    grid.className = 'verify-grid';
+    VERIFY_LINKS.forEach(function (v) {
+      var item = document.createElement('div');
+      item.className = 'verify-item';
+      var b = document.createElement('b');
+      b.textContent = v.name;
+      var a = document.createElement('a');
+      a.className = 'link';
+      a.href = v.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = v.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      var d = document.createElement('span');
+      d.textContent = v.desc;
+      item.appendChild(b); item.appendChild(a); item.appendChild(d);
+      grid.appendChild(item);
+    });
+    card.appendChild(grid);
+    return card;
+  }
+
+  /* ---------- 三段式未命中提示（方案 1 + 2） ---------- */
+  function renderNoClause(question) {
+    var q = String(question || '').slice(0, 80);
+    var box = document.createElement('div');
+    box.className = 'miss-box';
+
+    var title = document.createElement('div');
+    title.className = 'miss-title';
+    title.textContent = '本库未收录「' + q + '」的可核验条款';
+    box.appendChild(title);
+
+    var lead = document.createElement('p');
+    lead.className = 'miss-lead';
+    lead.textContent = '这表示当前 CSV 术语库中没有与之对应的记录，并不等于该织物不存在标准。系统不会为此编造标准号、条款号或页码。';
+    box.appendChild(lead);
+
+    var h1 = document.createElement('div');
+    h1.className = 'miss-h'; h1.textContent = '可能原因';
+    box.appendChild(h1);
+    var ul1 = document.createElement('ul');
+    ul1.className = 'miss-list';
+    ['语料尚未导入，或该标准暂未纳入本库',
+     '该名称为市场俗称 / 营销概念，规范术语另有其名',
+     '对应标准仍在立项、征求意见或报批阶段，尚未发布',
+     '仅有团体标准（T/）或企业标准（Q/），不在国标体系内'
+    ].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul1.appendChild(li); });
+    box.appendChild(ul1);
+
+    var h2 = document.createElement('div');
+    h2.className = 'miss-h'; h2.textContent = '建议下一步';
+    box.appendChild(h2);
+    var ul2 = document.createElement('ul');
+    ul2.className = 'miss-list';
+    ['改用「功能声称」关键词再查一次，例如凉感、抗菌、防紫外线',
+     '到下方官方平台按名称或标准号核实现行状态',
+     '若确属应收录术语，联系管理员补录后再检索',
+     '需要背景知识可切换百科通道，但其内容为 AI 生成，不作为条款依据'
+    ].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul2.appendChild(li); });
+    box.appendChild(ul2);
+
+    setAnswer('', false);
+    el.answerBox.appendChild(box);
+    el.answerMeta.textContent = '未命中 · 已给出查证路径';
+    el.basisList.replaceChildren(buildVerifyCard());
+    el.basisMeta.textContent = '官方查证入口 ' + VERIFY_LINKS.length + ' 个';
+  }
+
+  /* ---------- 功能声称映射结果（方案 3） ---------- */
+  function renderFunctional(question, entries) {
+    var q = String(question || '').slice(0, 80);
+    var box = document.createElement('div');
+    box.className = 'miss-box';
+
+    var warn = document.createElement('div');
+    warn.className = 'fn-warn';
+    warn.textContent = '「' + q + '」属于市场 / 功能俗称，本库未收录其术语定义。以下为该名称所声称功能对应的检测方法标准，可作为性能检测依据，但不是该名称的术语定义，不可作为术语条款引用。';
+    box.appendChild(warn);
+
+    entries.forEach(function (entry) {
+      var claim = document.createElement('div');
+      claim.className = 'fn-claim';
+      claim.textContent = entry.claim + '　·　常见叫法：' + entry.market;
+      box.appendChild(claim);
+
+      if (entry.status === 'pending' || !entry.standards.length) {
+        var pd = document.createElement('p');
+        pd.className = 'miss-lead fn-pending';
+        pd.textContent = '暂无可核验的国家标准条款。' + (entry.note || '') +
+          ' 若您关注的是其中某项具体功能（如凉感、抗菌、防紫外线），可用该功能名称单独检索。';
+        box.appendChild(pd);
+        return;
+      }
+
+      var table = document.createElement('table');
+      table.className = 'fn-table';
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      ['标准号', '标准名称', '证据等级'].forEach(function (t) {
+        var th = document.createElement('th'); th.textContent = t; hr.appendChild(th);
+      });
+      thead.appendChild(hr); table.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      entry.standards.forEach(function (s) {
+        var tr = document.createElement('tr');
+        [s.no, s.name, s.level].forEach(function (v, i) {
+          var td = document.createElement('td');
+          td.textContent = v;
+          if (i === 2) td.style.fontWeight = '700';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody); box.appendChild(table);
+    });
+
+    var tail = document.createElement('p');
+    tail.className = 'miss-lead';
+    tail.style.marginTop = '13px';
+    tail.textContent = '证据等级：国家标准 GB > 行业标准 FZ/T > 团体标准 T/ > 企业标准 Q/。引用前请在下方官方平台确认该标准是否现行有效。';
+    box.appendChild(tail);
+
+    setAnswer('', false);
+    el.answerBox.appendChild(box);
+    el.answerMeta.textContent = '功能声称依据 · 非术语定义';
+    el.basisList.replaceChildren(buildVerifyCard());
+    el.basisMeta.textContent = '功能映射 ' + entries.length + ' 项 · 官方查证入口 ' + VERIFY_LINKS.length + ' 个';
   }
 
   async function getModelId() {
@@ -1559,16 +1866,20 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
     }
 
     if (!matches.length) {
-      if (!cloud) { renderBasis([]); setAnswer(NO_CLAUSE, false); return; }
+      // 先查功能声称映射：市场俗称虽无术语定义，但往往有可核验的检测方法标准
+      var fnEntries = matchFunctional(question);
+      if (fnEntries.length) { renderFunctional(question, fnEntries); return; }
+
+      if (!cloud) { renderNoClause(question); return; }
       var identifyModel;
       try { identifyModel = await getModelId(); } catch (err) { identifyModel = null; }
-      if (!identifyModel) { renderBasis([]); setAnswer(NO_CLAUSE, false); return; }
+      if (!identifyModel) { renderNoClause(question); return; }
       setGenerating(true);
       setAnswer('正在识别候选术语…', false);
       try { matches = await identifyByModel(question, identifyModel); }
       catch (err) { matches = []; }
       finally { setGenerating(false); }
-      if (!matches.length) { renderBasis([]); setAnswer(NO_CLAUSE, false); return; }
+      if (!matches.length) { renderNoClause(question); return; }
       if (matches.length > 1) { renderCandidateChoice(question, matches); return; }
     }
 
