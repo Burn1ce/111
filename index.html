@@ -367,6 +367,8 @@
   .fn-table th { background: var(--ink-2); color: #f3f3ec; font-weight: 700; }
   .fn-table tr:nth-child(even) td { background: #f6f7f2; }
   .fn-pending { color: #8a5a12; }
+  .fn-table a.std-link { font-weight: 700; }
+  .fn-table a.std-link::after { content: " ↗"; font-size: 11px; font-weight: 400; }
   @media (max-width: 720px) { .verify-grid { grid-template-columns: 1fr; } }
 
   /* ---------- notices / source card ---------- */
@@ -1001,6 +1003,7 @@
           <details class="faq"><summary>查不到条款时显示什么？</summary><div>答案区会分三段说明：先明确「本库未收录该词条」（这是语料范围问题，不代表该织物没有标准），再列出可能原因（尚未导入 / 市场俗称 / 标准在立项报批 / 仅有团标企标），最后给出建议下一步与官方标准查证入口。系统不会为此编造标准号、条款号或页码。</div></details>
           <details class="faq"><summary>搜索「凉感面料」「抗菌面料」这类新叫法会怎样？</summary><div>这类名称多为市场俗称，没有对应的术语标准，但往往有对应的检测方法标准。系统会查内置的「功能声称映射表」，给出如 GB/T 35263-2017（凉感）、GB/T 20944 系列（抗菌）等可核验依据，并明确标注「这是功能检测依据，不是该名称的术语定义」。该映射独立于 CSV 术语库，不写数据库、不参与模型生成答案。对暂无统一国标的概念（可降解、石墨烯、相变调温等）会如实说明并引导到官方平台核验。</div></details>
           <details class="faq"><summary>依据卡片上的等级标签是什么意思？</summary><div>按标准号前缀标注证据等级：GB/T 为国家标准、FZ/T 为行业标准、T/ 为团体标准、Q/ 为企业标准。等级只作提示，标准可能已被替代或废止，引用前请在官方平台确认现行状态。</div></details>
+          <details class="faq"><summary>答案里的标准号可以点开吗？</summary><div>可以。功能声称依据表里的标准号与标准名称都是链接，点击会在浏览器打开全国标准信息公共服务平台的该标准详情页，可查看现行状态、发布日期等信息；行业标准与「分册系列」会打开按标准号检索的官方页面。若链接失效，请使用答案区下方的 4 个官方查证入口。</div></details>
           <details class="faq"><summary>历史记录会同步给其他成员吗？</summary><div>不会。历史仅保存在本机浏览器，按“问题 + 通道”去重，最多 50 条；清空需要二次确认。</div></details>
         </div>
       </section>
@@ -1155,6 +1158,34 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
         { no: 'GB/T 17591-2025', name: '阻燃织物（2006 版已于 2025-09-01 废止，引用时请使用现行版本）', level: '国家标准' }
       ] }
   ];
+
+  /* 官方标准详情页直达链接（标准号 → 全国标准信息公共服务平台详情页）
+     · 详情页 ID 由平台按标准号检索得到，可直接查看该标准的现行状态
+     · 未收录者（行业标准、分册系列）回退到按标准号的官方检索页
+     · 链接失效时仍可用下方 4 个官方查证入口核实 */
+  var STD_DETAIL = {
+    'GB/T 35263-2017':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8241CD3A7E05397BE0A0AB82A',
+    'GB/T 29866-2013':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7EC7ED3A7E05397BE0A0AB82A',
+    'GB/T 30127-2013':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7EEB6D3A7E05397BE0A0AB82A',
+    'GB/T 18830-2009':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7F67DD3A7E05397BE0A0AB82A',
+    'GB/T 20944.1-2007': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D78962D3A7E05397BE0A0AB82A',
+    'GB/T 20944.2-2007': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D78961D3A7E05397BE0A0AB82A',
+    'GB/T 20944.3-2008': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D768C8D3A7E05397BE0A0AB82A',
+    'GB/T 21655.1-2023': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=FC816D04FF7E62EBE05397BE0A0AD5FA',
+    'GB/T 21655.2-2019': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=8AA1F5D36EA5A8DBE05397BE0A0AB19B',
+    'GB/T 30128-2013':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7E8FDD3A7E05397BE0A0AB82A',
+    'GB/T 33610.2-2017': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D81922D3A7E05397BE0A0AB82A',
+    'GB/T 33610.3-2019': 'https://std.samr.gov.cn/gb/search/gbDetailed?id=9BFCCC5CEDCA0F87E05397BE0A0A747C',
+    'GB/T 30126-2013':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D803A2D3A7E05397BE0A0AB82A',
+    'GB/T 42698-2023':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=FC816D05009362EBE05397BE0A0AD5FA',
+    'GB/T 5455-2014':    'https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D7F296D3A7E05397BE0A0AB82A',
+    'GB/T 17591-2025':   'https://std.samr.gov.cn/gb/search/gbDetailed?id=2FF37940EACFD753E06397BE0A0A413F'
+  };
+  function standardUrl(no) {
+    var code = String(no || '').replace(/\s*系列\s*$/, '').trim();
+    if (STD_DETAIL[code]) return STD_DETAIL[code];
+    return 'https://openstd.samr.gov.cn/bzgk/gb/std_list?p.p2=' + encodeURIComponent(code);
+  }
 
   var cloud = null;
   var state = {
@@ -1793,10 +1824,22 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
       var tbody = document.createElement('tbody');
       entry.standards.forEach(function (s) {
         var tr = document.createElement('tr');
+        var href = standardUrl(s.no);
         [s.no, s.name, s.level].forEach(function (v, i) {
           var td = document.createElement('td');
-          td.textContent = v;
-          if (i === 2) td.style.fontWeight = '700';
+          if (i < 2) {
+            var a = document.createElement('a');
+            a.className = 'link std-link';
+            a.href = href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = v;
+            a.title = '在浏览器打开该标准的官方页面：' + href;
+            td.appendChild(a);
+          } else {
+            td.textContent = v;
+            td.style.fontWeight = '700';
+          }
           tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -1807,7 +1850,7 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
     var tail = document.createElement('p');
     tail.className = 'miss-lead';
     tail.style.marginTop = '13px';
-    tail.textContent = '证据等级：国家标准 GB > 行业标准 FZ/T > 团体标准 T/ > 企业标准 Q/。引用前请在下方官方平台确认该标准是否现行有效。';
+    tail.textContent = '点击标准号或标准名称可在浏览器打开该标准的官方页面查看现行状态；证据等级：国家标准 GB > 行业标准 FZ/T > 团体标准 T/ > 企业标准 Q/。若链接失效，请用下方官方查证入口核实。';
     box.appendChild(tail);
 
     setAnswer('', false);
