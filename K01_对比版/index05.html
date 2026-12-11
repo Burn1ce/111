@@ -575,6 +575,27 @@ select { min-height: 44px; }
       </section>
           </div>
         </details>
+        <details class="card disclosure settings-item" id="setBackendItem">
+          <summary>后端设置</summary>
+          <div class="card-body">
+            <p class="hint field-note">直接填写外接 API，保存后立即生效。配置只保存在本机浏览器，之后可改为服务端托管。</p>
+            <label class="setting-field">接口地址（OpenAI 兼容，含 /v1）
+              <input id="aiBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="setting-field">模型名称
+              <input id="aiModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="setting-field">API Key
+              <input id="aiApiKey" type="password" placeholder="sk-..." autocomplete="new-password" spellcheck="false">
+            </label>
+            <div class="row">
+              <button id="aiCfgSave" class="btn-primary" type="button">保存配置</button>
+              <button id="aiCfgTest" type="button">测试连接</button>
+              <button id="aiCfgClear" type="button">清除配置</button>
+            </div>
+            <p class="hint field-note" id="aiCfgStatus" role="status"></p>
+          </div>
+        </details>
         <details class="card disclosure settings-item" id="setHistoryItem">
           <summary>历史记录设置</summary>
           <div class="card-body">
@@ -636,13 +657,42 @@ ${l.stack}`)}else c=o?.stack??"";let f=this.url.toString().length;return o?.name
 <script>
 /* =========================================================================
    全站唯一 AI 出口：任何模型生成只经过 POST /api/chat。
-   · 不读取、不保存、不传输任何 API Key；密钥仅由后端从环境变量注入
-   · 不存在第二套模型通道，不提供模型选择，调用失败不回退
+   · 当前阶段允许在「设置 → 后端设置」配置外接 API；配置暂存本机浏览器，
+     随请求体提交，密钥不写进页面代码、不出现在 URL 与网络请求地址中。
+   · 不存在第二套模型通道，调用失败不回退，统一提示「AI 服务暂不可用」
    ========================================================================= */
 window.K01Chat = (function () {
   'use strict';
   var UNAVAILABLE = 'AI 服务暂不可用';
   var ENDPOINT = '/api/chat';
+  var CFG_KEY = 'k01_ai_config_v1';
+  var CFG_DEFAULTS = { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: '' };
+
+  function getConfig() {
+    try {
+      var o = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {};
+      return {
+        baseUrl: String(o.baseUrl || CFG_DEFAULTS.baseUrl),
+        model: String(o.model || CFG_DEFAULTS.model),
+        apiKey: String(o.apiKey || '')
+      };
+    } catch (e) {
+      return { baseUrl: CFG_DEFAULTS.baseUrl, model: CFG_DEFAULTS.model, apiKey: '' };
+    }
+  }
+  function setConfig(c) {
+    var o = {
+      baseUrl: String((c && c.baseUrl) || '').trim(),
+      model: String((c && c.model) || '').trim(),
+      apiKey: String((c && c.apiKey) || '').trim()
+    };
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(o)); } catch (e) {}
+    return getConfig();
+  }
+  function clearConfig() {
+    try { localStorage.removeItem(CFG_KEY); } catch (e) {}
+    return getConfig();
+  }
 
   function parseContent(raw) {
     var t = String(raw == null ? '' : raw).trim();
@@ -662,10 +712,14 @@ window.K01Chat = (function () {
   }
 
   function call(payload, signal, onDelta) {
+    var cfg = getConfig();
+    var body = {};
+    Object.keys(payload || {}).forEach(function (k) { body[k] = payload[k]; });
+    if (cfg.apiKey) body.config = { apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, model: cfg.model };
     return fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
       signal: signal || undefined
     }).then(function (res) {
       if (!res.ok) throw new Error(UNAVAILABLE);
@@ -700,7 +754,14 @@ window.K01Chat = (function () {
     });
   }
 
-  return { call: call, UNAVAILABLE: UNAVAILABLE, ENDPOINT: ENDPOINT };
+  return {
+    call: call,
+    getConfig: getConfig,
+    setConfig: setConfig,
+    clearConfig: clearConfig,
+    UNAVAILABLE: UNAVAILABLE,
+    ENDPOINT: ENDPOINT
+  };
 })();
 
 /* 账号组件里残留的 LLM 模块在运行时被彻底封锁：任何误用都会抛错，
@@ -3232,7 +3293,7 @@ function formatK01Answer(container, text) {
 
 
 <script>
-/* Settings page UI: caps + backend shortcut. Local only. */
+/* Settings page UI: caps + external API config. Local only. */
 (function () {
   function q(id) { return document.getElementById(id); }
   function refresh() {
@@ -3256,11 +3317,54 @@ function formatK01Answer(container, text) {
     if (window.K01Favorites && window.K01Favorites.trim) window.K01Favorites.trim(s.favMax);
     refresh();
   }
+
+  function cfgStatus(msg) { var el = q('aiCfgStatus'); if (el) el.textContent = msg; }
+  function fillCfg(c) {
+    var b = q('aiBaseUrl'), m = q('aiModel'), k = q('aiApiKey');
+    if (b) b.value = c.baseUrl;
+    if (m) m.value = c.model;
+    if (k) k.value = c.apiKey;
+  }
+  function refreshCfg() {
+    var c = window.K01Chat.getConfig();
+    fillCfg(c);
+    cfgStatus(c.apiKey
+      ? '当前已配置：' + c.model + ' @ ' + c.baseUrl + '（密钥仅存本机浏览器）'
+      : '当前未配置，将使用服务端环境变量；也可在上方填写后保存。');
+  }
+  function saveCfg() {
+    var b = String((q('aiBaseUrl') || {}).value || '').trim();
+    var m = String((q('aiModel') || {}).value || '').trim();
+    var k = String((q('aiApiKey') || {}).value || '').trim();
+    if (b && !/^https?:\/\//i.test(b)) { cfgStatus('接口地址需以 http:// 或 https:// 开头'); return; }
+    if (!m) { cfgStatus('请填写模型名称'); return; }
+    var c = window.K01Chat.setConfig({ baseUrl: b, model: m, apiKey: k });
+    fillCfg(c);
+    cfgStatus(k ? '已保存，配置立即生效。' : '已保存；未填写密钥，将使用服务端环境变量。');
+  }
+  function clearCfg() {
+    window.K01Chat.clearConfig();
+    refreshCfg();
+    cfgStatus('已清除本机配置，之后使用服务端环境变量。');
+  }
+  function testCfg() {
+    cfgStatus('正在测试连接…');
+    window.K01Chat.call({ question: 'ping', task: 'ping', stream: false,
+      messages: [{ role: 'user', content: 'ping' }] }, null, null)
+      .then(function () { cfgStatus('连接成功，外接模型可用。'); })
+      .catch(function () { cfgStatus('连接失败：' + window.K01Chat.UNAVAILABLE + '（请检查密钥，并确认已运行 start.cmd）'); });
+  }
+
   var hb = q('historyMaxSave'), fb = q('favMaxSave');
   if (hb) hb.addEventListener('click', saveHistory);
   if (fb) fb.addEventListener('click', saveFav);
+  var cs = q('aiCfgSave'), ct = q('aiCfgTest'), cc = q('aiCfgClear');
+  if (cs) cs.addEventListener('click', saveCfg);
+  if (ct) ct.addEventListener('click', testCfg);
+  if (cc) cc.addEventListener('click', clearCfg);
   window.K01SettingsUI = { refresh: refresh };
   refresh();
+  refreshCfg();
 })();
 </script>
 

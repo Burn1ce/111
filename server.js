@@ -15,9 +15,19 @@
  *   4. 上游失败 / 未配置密钥 / 请求异常，一律返回「AI 服务暂不可用」，
  *      绝不回退到任何平台内置模型。
  *
- * 本地运行：
- *   AI_API_KEY=sk-xxx node server.js
- *   然后访问 http://127.0.0.1:3000/
+ * 本地运行（推荐）：
+ *   1. 双击 start.cmd
+ *   2. 浏览器访问 http://127.0.0.1:3000/
+ *   3. 在「设置 → 后端设置」里填写外接 API，保存即可使用
+ *
+ * 配置读取顺序（同名变量以先到者优先）：
+ *   /api/chat 请求体 config（网页设置） > 平台环境变量 > api-config.txt > .env
+ *   当前阶段网页可提交密钥，密钥随请求体到达服务端后只用于上游 Authorization 头；
+ *   不写入页面代码、不出现在 URL。后续关闭请求体 config 即可改回纯后端托管。
+ *   两个本地配置文件静态托管一律 404，且已加入 .gitignore。
+ *
+ * 部署到线上时：由平台注入 AI_API_KEY / AI_BASE_URL / AI_MODEL 环境变量，
+ *   不要上传 api-config.txt 或 .env。
  *
  * 论文库语料格式（可选，JSON 数组）：
  *   [{ "title": "...", "abstract": "...", "keywords": "...", "source": "...", "year": "2024" }]
@@ -30,6 +40,37 @@ const path = require('path');
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = __dirname;
+
+/* 本地配置入口：优先 api-config.txt（记事本可直接编辑），其次兼容 .env。
+   平台注入的环境变量优先级最高；本地配置文件绝不下发到前端。
+   兼容记事本保存时可能产生的 UTF-8 BOM 与 CRLF 换行。 */
+(function loadLocalConfig() {
+  ['api-config.txt', '.env'].forEach(function (name) {
+    try {
+      const file = path.join(ROOT, name);
+      if (!fs.existsSync(file)) return;
+      const lines = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/);
+      let used = 0;
+      lines.forEach(function (line) {
+        const s = line.trim();
+        if (!s || s.charAt(0) === '#') return;
+        const m = s.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+        if (!m) return;
+        if (process.env[m[1]] !== undefined) return;
+        let v = m[2].trim();
+        if ((v.charAt(0) === '"' && v.slice(-1) === '"') ||
+            (v.charAt(0) === "'" && v.slice(-1) === "'")) v = v.slice(1, -1);
+        if (!v) return;
+        process.env[m[1]] = v;
+        used += 1;
+      });
+      if (used) console.log('[K01] 已从 ' + name + ' 读取 ' + used + ' 项配置');
+    } catch (e) {
+      console.warn('[K01] ' + name + ' 读取失败：' + e.message);
+    }
+  });
+})();
+
 const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_BASE_URL = String(process.env.AI_BASE_URL || 'https://api.deepseek.com/v1').replace(/\/+$/, '');
 const AI_MODEL = process.env.AI_MODEL || 'deepseek-chat';
@@ -79,8 +120,10 @@ function searchPapers(question) {
     });
 }
 
-/* 把两个检索来源合并进同一组 messages，只调用一次外接模型。 */
+/* 把两个检索来源合并进同一组 messages，只调用一次外接模型。
+   ping 仅供「测试连接」，不注入检索材料，避免无谓消耗。 */
 function buildMessages(payload) {
+  if (payload.task === 'ping') return [{ role: 'user', content: 'ping' }];
   const question = String(payload.question || '');
   const standard = payload.sources && Array.isArray(payload.sources.standard)
     ? payload.sources.standard : [];
@@ -133,20 +176,31 @@ function handleChat(req, res) {
   req.on('end', function () {
     let payload;
     try { payload = JSON.parse(raw || '{}'); } catch (e) { return unavailable(res); }
-    if (!AI_API_KEY) return unavailable(res);
+    /* 当前阶段允许网页「设置 → 后端设置」提交配置；未提交时回落到服务端配置。
+       密钥只在服务端用于上游 Authorization 头，绝不回显或写入响应。 */
+    const supplied = (payload.config && typeof payload.config === 'object') ? payload.config : {};
+    const useFrontend = !!String(supplied.apiKey || '').trim();
+    const apiKey = useFrontend ? String(supplied.apiKey).trim() : AI_API_KEY;
+    const baseUrl = String(useFrontend ? (supplied.baseUrl || AI_BASE_URL) : AI_BASE_URL).replace(/\/+$/, '');
+    const model = String(useFrontend ? (supplied.model || AI_MODEL) : AI_MODEL);
+    if (!apiKey) return unavailable(res);
+    if (!/^https?:\/\//i.test(baseUrl)) return unavailable(res);
 
-    const stream = payload.stream !== false;
+    const isPing = payload.task === 'ping';
+    const stream = isPing ? false : (payload.stream !== false);
     const temperature = payload.task === 'identify' ? 0
       : (payload.task === 'quick-cards' ? 0.9 : 0.2);
-    const body = JSON.stringify({
-      model: AI_MODEL,
+    const requestBody = {
+      model: model,
       messages: buildMessages(payload),
       stream: stream,
       temperature: temperature
-    });
+    };
+    if (isPing) requestBody.max_tokens = 1;
+    const body = JSON.stringify(requestBody);
 
     let target;
-    try { target = new URL(AI_BASE_URL + '/chat/completions'); }
+    try { target = new URL(baseUrl + '/chat/completions'); }
     catch (e) { return unavailable(res); }
 
     const transport = target.protocol === 'http:' ? http : https;
@@ -157,7 +211,7 @@ function handleChat(req, res) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + AI_API_KEY,
+        'Authorization': 'Bearer ' + apiKey,
         'Content-Length': Buffer.byteLength(body)
       }
     }, function (up) {
@@ -209,7 +263,10 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'
 };
-const BLOCKED_FILES = new Set(['server.js', 'deepseek-proxy.js']);
+const BLOCKED_FILES = new Set([
+  'server.js', 'deepseek-proxy.js', '.env', '.env.example',
+  'api-config.txt', 'api-config.example.txt', 'start.cmd'
+]);
 
 function serveStatic(req, res, pathname) {
   let rel;

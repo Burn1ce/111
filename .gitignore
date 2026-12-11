@@ -10,3 +10,9 @@ output/
 .tmp_upload.cnf
 .tmp_jscheck/
 .tmp_fn_test.js
+
+# 服务端密钥配置：只保留模板，真实配置文件绝不提交
+.env
+.env.*
+!.env.example
+api-config.txt
